@@ -1,0 +1,87 @@
+@model AdminPermissionsViewModel
+@{
+    ViewData["Title"] = "Phân quyền người dùng";
+    var selectedUser = Model.Accounts.FirstOrDefault(a => a.Id == Model.SelectedUserId);
+}
+
+<!-- Ma trận phân quyền theo vai trò -->
+<div class="card-clean p-4 mb-4">
+    <h5 class="fw-bold mb-1">Ma trận phân quyền theo vai trò (RBAC)</h5>
+    <p class="text-muted small mb-3">Cấu hình tập quyền mặc định cho từng tác nhân trong hệ thống</p>
+
+    <div class="row g-3">
+        @foreach (var roleDef in Model.Roles)
+        {
+            <div class="col-lg-6">
+                <form asp-action="SaveRolePermissions" method="post" class="border rounded-3 p-3 h-100 d-flex flex-column">
+                    <input type="hidden" name="role" value="@roleDef.Role" />
+                    <div class="d-flex justify-content-between align-items-center mb-2 pb-2 border-bottom">
+                        <div>
+                            <span class="badge @roleDef.Role.ToBadgeClass() me-1">@roleDef.DisplayName</span>
+                            <small class="text-muted">(@roleDef.Permissions.Count quyền)</small>
+                        </div>
+                        <button type="submit" class="btn btn-sm btn-gp">Lưu quyền vai trò</button>
+                    </div>
+                    <div class="row g-1">
+                        @foreach (var perm in Model.AllPermissions)
+                        {
+                            var has = roleDef.Permissions.Contains(perm);
+                            <div class="col-md-6">
+                                <label class="form-check small mb-1">
+                                    <input class="form-check-input" type="checkbox" name="permissions" value="@perm" checked="@has" />
+                                    <span class="form-check-label">@Model.PermissionLabels[perm]</span>
+                                </label>
+                            </div>
+                        }
+                    </div>
+                </form>
+            </div>
+        }
+    </div>
+</div>
+
+<!-- Phân quyền bổ sung theo từng tài khoản -->
+<div class="card-clean p-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+            <h5 class="fw-bold mb-1">Phân quyền bổ sung cho người dùng cụ thể</h5>
+            <p class="text-muted small mb-0">Cấp thêm quyền đặc biệt cho từng tài khoản ngoài quyền mặc định của vai trò</p>
+        </div>
+        <form method="get" asp-action="Permissions" class="d-flex gap-2 align-items-center">
+            <select name="userId" class="form-select form-select-sm" onchange="this.form.submit()">
+                @foreach (var u in Model.Accounts)
+                {
+                    <option value="@u.Id" selected="@(u.Id == Model.SelectedUserId)">@u.FullName (@@@u.Username - @u.Role.ToVietnamese())</option>
+                }
+            </select>
+        </form>
+    </div>
+
+    @if (selectedUser != null)
+    {
+        var rolePerms = Model.Roles.FirstOrDefault(r => r.Role == selectedUser.Role)?.Permissions ?? new();
+        <form asp-action="SaveUserPermissions" method="post">
+            <input type="hidden" name="userId" value="@selectedUser.Id" />
+            <div class="row g-2 mb-3">
+                @foreach (var perm in Model.AllPermissions)
+                {
+                    var inherited = rolePerms.Contains(perm);
+                    var custom = selectedUser.CustomPermissions.Contains(perm);
+                    <div class="col-md-4 col-xl-3">
+                        <label class="border rounded-3 p-2 d-flex align-items-start gap-2 h-100 @(inherited ? "bg-light" : "")">
+                            <input class="form-check-input mt-1" type="checkbox" name="permissions" value="@perm"
+                                   checked="@(inherited || custom)" disabled="@inherited" />
+                            <div>
+                                <div class="small fw-semibold">@Model.PermissionLabels[perm]</div>
+                                <div class="text-muted" style="font-size: 0.72rem;">
+                                    @(inherited ? "Kế thừa từ vai trò" : (custom ? "Quyền cấp riêng" : "Chưa cấp"))
+                                </div>
+                            </div>
+                        </label>
+                    </div>
+                }
+            </div>
+            <button type="submit" class="btn btn-gp fw-semibold">Lưu quyền bổ sung cho @selectedUser.FullName</button>
+        </form>
+    }
+</div>

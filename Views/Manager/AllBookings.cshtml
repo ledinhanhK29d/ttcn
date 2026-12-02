@@ -1,0 +1,79 @@
+@model List<Booking>
+@{
+    ViewData["Title"] = "Quản lý đơn đặt sân";
+    var pitches = ViewBag.Pitches as List<Pitch> ?? new();
+    var slots = ViewBag.Slots as List<TimeSlotPrice> ?? new();
+    BookingStatus? filterStatus = ViewBag.FilterStatus;
+}
+
+<div class="card-clean p-4">
+    <form method="get" asp-action="AllBookings" class="row g-2 mb-3">
+        <div class="col-md-4">
+            <input type="text" name="keyword" value="@ViewBag.Keyword" class="form-control form-control-sm" placeholder="Tìm mã đơn, tên khách, SĐT..." />
+        </div>
+        <div class="col-md-3">
+            <select name="status" class="form-select form-select-sm">
+                <option value="">-- Tất cả trạng thái --</option>
+                @foreach (BookingStatus s in Enum.GetValues<BookingStatus>())
+                {
+                    <option value="@s" selected="@(filterStatus == s)">@s.ToVietnamese()</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <button type="submit" class="btn btn-sm btn-gp w-100">Lọc đơn</button>
+        </div>
+    </form>
+
+    <div class="table-responsive">
+        <table class="table align-middle table-hover mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Mã đơn</th>
+                    <th>Khách hàng</th>
+                    <th>Sân & Giờ</th>
+                    <th>Tổng tiền</th>
+                    <th>Thanh toán</th>
+                    <th>Trạng thái</th>
+                    <th class="text-end">Cập nhật</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var b in Model)
+                {
+                    var p = pitches.FirstOrDefault(x => x.Id == b.PitchId);
+                    var sl = slots.FirstOrDefault(x => x.Id == b.TimeSlotId);
+                    <tr>
+                        <td>
+                            <div class="fw-bold text-primary">@b.BookingCode</div>
+                            <div class="small text-muted">Nguồn: @b.CreatedBy</div>
+                        </td>
+                        <td>
+                            <div class="fw-semibold">@b.CustomerName</div>
+                            <div class="small text-muted">@b.CustomerPhone</div>
+                        </td>
+                        <td>
+                            <div>@p?.Name</div>
+                            <div class="small text-muted">@b.BookingDate.ToString("dd/MM/yyyy") • @sl?.TimeRange</div>
+                        </td>
+                        <td class="fw-bold">@b.TotalAmount.ToString("N0") đ</td>
+                        <td><span class="badge @b.PaymentStatus.ToBadgeClass()">@b.PaymentStatus.ToVietnamese()</span></td>
+                        <td><span class="badge @b.Status.ToBadgeClass()">@b.Status.ToVietnamese()</span></td>
+                        <td class="text-end">
+                            <form asp-action="UpdateBookingStatus" method="post" class="d-inline-flex gap-1">
+                                <input type="hidden" name="bookingId" value="@b.Id" />
+                                <select name="status" class="form-select form-select-sm" style="width: auto;">
+                                    @foreach (BookingStatus s in Enum.GetValues<BookingStatus>())
+                                    {
+                                        <option value="@s" selected="@(b.Status == s)">@s.ToVietnamese()</option>
+                                    }
+                                </select>
+                                <button type="submit" class="btn btn-sm btn-outline-primary">Lưu</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

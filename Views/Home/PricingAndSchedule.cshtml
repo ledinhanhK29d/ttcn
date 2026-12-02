@@ -1,0 +1,129 @@
+@model PricingScheduleViewModel
+@inject UserContextService UserContext
+@{
+    ViewData["Title"] = "Bảng giá & Lịch sân trống";
+}
+
+<div class="card-clean p-4 mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+        <div>
+            <h4 class="fw-bold mb-1">Lịch sân trống theo ngày</h4>
+            <p class="text-muted small mb-0">Kiểm tra khung giờ trống và mức giá tương ứng theo từng sân bóng</p>
+        </div>
+        <form method="get" asp-action="PricingAndSchedule" class="d-flex flex-wrap gap-2 align-items-center">
+            <input type="date" name="date" value="@Model.SelectedDate.ToString("yyyy-MM-dd")" class="form-control form-control-sm" style="width: auto;" />
+            <select name="pitchTypeId" class="form-select form-select-sm" style="width: auto;">
+                <option value="">Tất cả loại sân</option>
+                @foreach (var t in Model.PitchTypes)
+                {
+                    <option value="@t.Id" selected="@(Model.FilterPitchTypeId == t.Id)">@t.Name</option>
+                }
+            </select>
+            <button type="submit" class="btn btn-sm btn-gp">Xem lịch</button>
+        </form>
+    </div>
+
+    <div class="d-flex gap-3 mb-3 small">
+        <span class="d-inline-flex align-items-center gap-1"><span class="badge badge-soft-success">Trống</span> Có thể đặt</span>
+        <span class="d-inline-flex align-items-center gap-1"><span class="badge badge-soft-primary">Đã đặt</span> Đã có lịch</span>
+        <span class="d-inline-flex align-items-center gap-1"><span class="badge badge-soft-danger">Bảo trì</span> Tạm ngưng</span>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-bordered align-middle text-center mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th class="text-start" style="min-width: 190px;">Sân bóng</th>
+                    @foreach (var range in Model.DistinctTimeRanges)
+                    {
+                        <th style="min-width: 140px;">@range</th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var pitch in Model.Pitches)
+                {
+                    var pType = Model.PitchTypes.FirstOrDefault(t => t.Id == pitch.PitchTypeId);
+                    <tr>
+                        <td class="text-start">
+                            <div class="fw-bold">@pitch.Name</div>
+                            <div class="small text-muted">@pType?.Name • @pitch.Code</div>
+                        </td>
+                        @foreach (var range in Model.DistinctTimeRanges)
+                        {
+                            var slot = Model.AllTimeSlots.FirstOrDefault(s => s.PitchTypeId == pitch.PitchTypeId && s.TimeRange == range);
+                            var cell = slot != null ? Model.Cells.FirstOrDefault(c => c.PitchId == pitch.Id && c.TimeSlotId == slot.Id) : null;
+                            <td>
+                                @if (cell == null || slot == null)
+                                {
+                                    <span class="text-muted small">—</span>
+                                }
+                                else if (cell.IsMaintenance)
+                                {
+                                    <div class="schedule-cell-maint">
+                                        <div class="fw-semibold">Bảo trì</div>
+                                        <div style="font-size: 0.72rem;">Tạm ngưng</div>
+                                    </div>
+                                }
+                                else if (cell.IsBooked)
+                                {
+                                    <div class="schedule-cell-booked">
+                                        <div class="fw-semibold">Đã đặt</div>
+                                        <div style="font-size: 0.72rem;">@cell.Booking?.Status.ToVietnamese()</div>
+                                    </div>
+                                }
+                                else
+                                {
+                                    <div class="schedule-cell-free">
+                                        <div class="fw-bold">@cell.Price.ToString("N0") đ</div>
+                                        @if (UserContext.CurrentRole == UserRole.Customer)
+                                        {
+                                            <a asp-controller="Customer" asp-action="BookPitch"
+                                               asp-route-pitchId="@pitch.Id"
+                                               asp-route-date="@Model.SelectedDate.ToString("yyyy-MM-dd")"
+                                               asp-route-timeSlotId="@slot.Id"
+                                               class="btn btn-sm btn-success py-0 px-2 mt-1" style="font-size: 0.72rem;">Đặt ngay</a>
+                                        }
+                                        else
+                                        {
+                                            <div style="font-size: 0.72rem;">Còn trống</div>
+                                        }
+                                    </div>
+                                }
+                            </td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Bảng giá niêm yết theo loại sân -->
+<div class="card-clean p-4">
+    <h5 class="fw-bold mb-3">Bảng giá niêm yết theo loại sân</h5>
+    <div class="row g-3">
+        @foreach (var t in Model.PitchTypes)
+        {
+            var tSlots = Model.AllTimeSlots.Where(s => s.PitchTypeId == t.Id).OrderBy(s => s.StartHour).ToList();
+            <div class="col-lg-4">
+                <div class="border rounded-3 p-3 h-100">
+                    <h6 class="fw-bold text-success mb-1">@t.Name</h6>
+                    <div class="small text-muted mb-2">@t.Dimensions • @t.PlayerCount cầu thủ</div>
+                    <table class="table table-sm mb-0">
+                        <tbody>
+                            @foreach (var s in tSlots)
+                            {
+                                <tr>
+                                    <td>@s.TimeRange</td>
+                                    <td>@(s.IsPeakHour ? "🔥 Giờ vàng" : "Thường")</td>
+                                    <td class="text-end fw-bold">@s.Price.ToString("N0") đ</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        }
+    </div>
+</div>

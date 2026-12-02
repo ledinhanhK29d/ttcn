@@ -1,0 +1,131 @@
+@model List<TimeSlotPrice>
+@{
+    ViewData["Title"] = "Quản lý khung giờ & Bảng giá";
+    var types = ViewBag.PitchTypes as List<PitchType> ?? new();
+    int? filterId = ViewBag.FilterPitchTypeId;
+}
+
+<div class="card-clean p-4 mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <form method="get" asp-action="TimeSlotPrices" class="d-flex gap-2 align-items-center">
+            <label class="small fw-semibold">Lọc theo loại sân:</label>
+            <select name="pitchTypeId" class="form-select form-select-sm" style="width: auto;" onchange="this.form.submit()">
+                <option value="">Tất cả loại sân</option>
+                @foreach (var t in types)
+                {
+                    <option value="@t.Id" selected="@(filterId == t.Id)">@t.Name</option>
+                }
+            </select>
+        </form>
+        <button type="button" class="btn btn-gp btn-sm fw-semibold" data-bs-toggle="modal" data-bs-target="#addSlotModal">+ Thêm khung giờ giá</button>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table align-middle table-hover mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Loại sân</th>
+                    <th>Tên khung giờ</th>
+                    <th>Thời gian</th>
+                    <th>Phân loại</th>
+                    <th>Đơn giá</th>
+                    <th>Ghi chú</th>
+                    <th class="text-end">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var s in Model)
+                {
+                    var t = types.FirstOrDefault(x => x.Id == s.PitchTypeId);
+                    <tr>
+                        <td class="fw-semibold">@t?.Name</td>
+                        <td>@s.SlotName</td>
+                        <td><code>@s.TimeRange</code></td>
+                        <td>
+                            @if (s.IsPeakHour)
+                            {
+                                <span class="badge badge-soft-warning">Giờ vàng</span>
+                            }
+                            else
+                            {
+                                <span class="badge badge-soft-success">Giờ thường</span>
+                            }
+                        </td>
+                        <td class="fw-bold text-success">@s.Price.ToString("N0") đ</td>
+                        <td class="small text-muted">@s.Note</td>
+                        <td class="text-end">
+                            <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#editSlot-@s.Id">Sửa giá</button>
+                            <form asp-action="DeleteTimeSlotPrice" method="post" class="d-inline" onsubmit="return confirm('Xóa khung giờ này?');">
+                                <input type="hidden" name="id" value="@s.Id" />
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Xóa</button>
+                            </form>
+                        </td>
+                    </tr>
+
+                    <div class="modal fade" id="editSlot-@s.Id" tabindex="-1">
+                        <div class="modal-dialog">
+                            <form asp-action="SaveTimeSlotPrice" method="post" class="modal-content">
+                                <div class="modal-header"><h6 class="modal-title fw-bold">Chỉnh sửa khung giờ</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                                <div class="modal-body">
+                                    <input type="hidden" name="Id" value="@s.Id" />
+                                    <div class="mb-2">
+                                        <label class="form-label small fw-semibold">Loại sân</label>
+                                        <select name="PitchTypeId" class="form-select">
+                                            @foreach (var pt in types)
+                                            {
+                                                <option value="@pt.Id" selected="@(pt.Id == s.PitchTypeId)">@pt.Name</option>
+                                            }
+                                        </select>
+                                    </div>
+                                    <div class="mb-2"><label class="form-label small fw-semibold">Tên khung</label><input name="SlotName" class="form-control" value="@s.SlotName" required /></div>
+                                    <div class="row g-2 mb-2">
+                                        <div class="col-6"><label class="form-label small fw-semibold">Giờ bắt đầu</label><input type="number" name="StartHour" class="form-control" value="@s.StartHour" min="5" max="22" required /></div>
+                                        <div class="col-6"><label class="form-label small fw-semibold">Giờ kết thúc</label><input type="number" name="EndHour" class="form-control" value="@s.EndHour" min="6" max="24" required /></div>
+                                    </div>
+                                    <div class="mb-2"><label class="form-label small fw-semibold">Đơn giá (đ)</label><input type="number" name="Price" class="form-control" value="@s.Price" step="10000" required /></div>
+                                    <div class="form-check mb-2">
+                                        <input type="checkbox" name="IsPeakHour" value="true" class="form-check-input" checked="@s.IsPeakHour" />
+                                        <label class="form-check-label small">Là khung giờ vàng (cao điểm)</label>
+                                    </div>
+                                    <div class="mb-2"><label class="form-label small fw-semibold">Ghi chú</label><input name="Note" class="form-control" value="@s.Note" /></div>
+                                </div>
+                                <div class="modal-footer"><button type="submit" class="btn btn-gp">Lưu</button></div>
+                            </form>
+                        </div>
+                    </div>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="modal fade" id="addSlotModal" tabindex="-1">
+    <div class="modal-dialog">
+        <form asp-action="SaveTimeSlotPrice" method="post" class="modal-content">
+            <div class="modal-header"><h6 class="modal-title fw-bold">Thêm khung giờ & bảng giá</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold">Loại sân</label>
+                    <select name="PitchTypeId" class="form-select">
+                        @foreach (var pt in types)
+                        {
+                            <option value="@pt.Id">@pt.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="mb-2"><label class="form-label small fw-semibold">Tên khung</label><input name="SlotName" class="form-control" placeholder="VD: Trưa nắng" required /></div>
+                <div class="row g-2 mb-2">
+                    <div class="col-6"><label class="form-label small fw-semibold">Giờ bắt đầu</label><input type="number" name="StartHour" class="form-control" value="10" min="5" max="22" required /></div>
+                    <div class="col-6"><label class="form-label small fw-semibold">Giờ kết thúc</label><input type="number" name="EndHour" class="form-control" value="12" min="6" max="24" required /></div>
+                </div>
+                <div class="mb-2"><label class="form-label small fw-semibold">Đơn giá (đ)</label><input type="number" name="Price" class="form-control" value="200000" step="10000" required /></div>
+                <div class="form-check mb-2">
+                    <input type="checkbox" name="IsPeakHour" value="true" class="form-check-input" />
+                    <label class="form-check-label small">Là khung giờ vàng</label>
+                </div>
+                <div class="mb-2"><label class="form-label small fw-semibold">Ghi chú</label><input name="Note" class="form-control" /></div>
+            </div>
+            <div class="modal-footer"><button type="submit" class="btn btn-gp">Thêm mới</button></div>
+        </form>
+    </div>
+</div>

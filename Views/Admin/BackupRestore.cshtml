@@ -1,0 +1,80 @@
+@model AdminBackupViewModel
+@{
+    ViewData["Title"] = "Sao lưu & Phục hồi dữ liệu";
+}
+
+<div class="row g-3 mb-4">
+    <div class="col-md-3"><div class="stat-card"><div class="stat-label">Số sân bóng</div><div class="stat-value">@Model.TotalPitches</div></div></div>
+    <div class="col-md-3"><div class="stat-card"><div class="stat-label">Đơn đặt sân</div><div class="stat-value">@Model.TotalBookings</div></div></div>
+    <div class="col-md-3"><div class="stat-card"><div class="stat-label">Hóa đơn</div><div class="stat-value">@Model.TotalInvoices</div></div></div>
+    <div class="col-md-3"><div class="stat-card"><div class="stat-label">Tài khoản</div><div class="stat-value">@Model.TotalAccounts</div></div></div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-6">
+        <div class="card-clean p-4 h-100">
+            <h5 class="fw-bold mb-2">Tạo bản sao lưu mới (Snapshot JSON)</h5>
+            <p class="text-muted small mb-3">Lưu toàn bộ dữ liệu sân bóng, bảng giá, đơn đặt, hóa đơn, tài khoản và cấu hình hiện tại.</p>
+            <form asp-action="CreateBackup" method="post">
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Ghi chú bản sao lưu</label>
+                    <input type="text" name="note" class="form-control" placeholder="VD: Trước khi cập nhật bảng giá tháng mới" />
+                </div>
+                <button type="submit" class="btn btn-gp fw-semibold">💾 Tạo bản sao lưu ngay</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card-clean p-4 h-100">
+            <h5 class="fw-bold mb-2">Phục hồi từ file sao lưu (.json)</h5>
+            <p class="text-muted small mb-3">Tải lên tệp sao lưu JSON đã xuất trước đó để khôi phục trạng thái hệ thống.</p>
+            <form asp-action="RestoreFromFile" method="post" enctype="multipart/form-data">
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Chọn file JSON sao lưu</label>
+                    <input type="file" name="backupFile" accept=".json" class="form-control" required />
+                </div>
+                <button type="submit" class="btn btn-warning fw-semibold" onclick="return confirm('Phục hồi dữ liệu sẽ ghi đè trạng thái hiện tại. Tiếp tục?');">
+                    ♻️ Phục hồi từ file
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="card-clean p-4">
+    <h5 class="fw-bold mb-3">Lịch sử các bản sao lưu</h5>
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Tên tệp sao lưu</th>
+                    <th>Thời gian tạo</th>
+                    <th>Người thực hiện</th>
+                    <th>Dung lượng</th>
+                    <th>Ghi chú</th>
+                    <th class="text-end">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var bk in Model.Backups)
+                {
+                    <tr>
+                        <td><code>@bk.FileName</code></td>
+                        <td>@bk.CreatedAt.ToString("dd/MM/yyyy HH:mm:ss")</td>
+                        <td>@bk.CreatedBy</td>
+                        <td><span class="badge badge-soft-info">@bk.SizeLabel</span></td>
+                        <td class="small text-muted">@bk.Note</td>
+                        <td class="text-end">
+                            <a asp-action="DownloadBackup" asp-route-id="@bk.Id" class="btn btn-sm btn-outline-primary">⬇ Tải JSON</a>
+                            <form asp-action="RestoreBackup" method="post" class="d-inline" onsubmit="return confirm('Khôi phục hệ thống về bản @bk.FileName?');">
+                                <input type="hidden" name="id" value="@bk.Id" />
+                                <button type="submit" class="btn btn-sm btn-outline-warning">♻️ Khôi phục</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

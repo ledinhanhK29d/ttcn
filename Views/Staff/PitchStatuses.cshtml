@@ -1,0 +1,37 @@
+@model List<Pitch>
+@{
+    ViewData["Title"] = "Cập nhật trạng thái sân";
+    var types = ViewBag.PitchTypes as List<PitchType> ?? new();
+}
+
+<div class="row g-3">
+    @foreach (var p in Model)
+    {
+        var t = types.FirstOrDefault(x => x.Id == p.PitchTypeId);
+        <div class="col-md-6 col-xl-4">
+            <div class="card-clean p-4 h-100 d-flex flex-column justify-content-between">
+                <div>
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <div>
+                            <span class="badge bg-light text-dark border">@p.Code • @t?.Name</span>
+                            <h5 class="fw-bold mt-1 mb-0">@p.Name</h5>
+                        </div>
+                        <span class="badge @p.Status.ToBadgeClass()">@p.Status.ToVietnamese()</span>
+                    </div>
+                    <p class="small text-muted mb-3">Khu vực: @p.Zone • Mặt sân: @p.SurfaceType</p>
+                </div>
+
+                <form asp-action="UpdatePitchStatus" method="post" class="d-flex gap-2 border-top pt-3">
+                    <input type="hidden" name="pitchId" value="@p.Id" />
+                    <select name="status" class="form-select form-select-sm">
+                        @foreach (PitchStatus s in Enum.GetValues<PitchStatus>())
+                        {
+                            <option value="@s" selected="@(p.Status == s)">@s.ToVietnamese()</option>
+                        }
+                    </select>
+                    <button type="submit" class="btn btn-sm btn-gp text-nowrap">Cập nhật</button>
+                </form>
+            </div>
+        </div>
+    }
+</div>

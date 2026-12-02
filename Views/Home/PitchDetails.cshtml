@@ -1,0 +1,175 @@
+@model PitchDetailsViewModel
+@inject UserContextService UserContext
+@{
+    ViewData["Title"] = $"Chi tiết {Model.Pitch.Name}";
+    var p = Model.Pitch;
+}
+
+<div class="mb-3">
+    <a asp-action="Index" class="btn btn-sm btn-outline-secondary">← Quay lại danh sách sân</a>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card-clean overflow-hidden mb-4">
+            <div class="pitch-banner" style="height: 160px; background: linear-gradient(135deg, @p.AccentColor, #0f172a);">
+                <div class="position-relative w-100 d-flex justify-content-between align-items-end" style="z-index: 2;">
+                    <div>
+                        <span class="badge bg-light text-dark mb-1">@p.Code • @Model.PitchType.Name (@Model.PitchType.Dimensions)</span>
+                        <h3 class="fw-bold mb-0">@p.Name</h3>
+                    </div>
+                    <span class="badge @p.Status.ToBadgeClass() fs-6">@p.Status.ToVietnamese()</span>
+                </div>
+            </div>
+            <div class="p-4">
+                <div class="row g-3 mb-3">
+                    <div class="col-sm-4">
+                        <div class="small text-muted">Khu vực</div>
+                        <div class="fw-semibold">@p.Zone</div>
+                    </div>
+                    <div class="col-sm-4">
+                        <div class="small text-muted">Mặt sân</div>
+                        <div class="fw-semibold">@p.SurfaceType</div>
+                    </div>
+                    <div class="col-sm-4">
+                        <div class="small text-muted">Đánh giá trung bình</div>
+                        <div class="fw-semibold text-warning">★ @Model.AverageRating / 5 (@Model.Reviews.Count lượt)</div>
+                    </div>
+                </div>
+                <p class="mb-2">@p.Description</p>
+                <div class="p-3 rounded-3 bg-light">
+                    <strong>Tiện ích đi kèm:</strong> @p.Amenities
+                </div>
+            </div>
+        </div>
+
+        <!-- Bảng giá theo khung giờ -->
+        <div class="card-clean p-4 mb-4">
+            <h5 class="fw-bold mb-3">Bảng giá theo khung giờ (@Model.PitchType.Name)</h5>
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Khung giờ</th>
+                            <th>Thời gian</th>
+                            <th>Phân loại</th>
+                            <th>Giá thuê</th>
+                            <th>Ghi chú</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var slot in Model.SlotPrices)
+                        {
+                            <tr>
+                                <td class="fw-semibold">@slot.SlotName</td>
+                                <td><code>@slot.TimeRange</code></td>
+                                <td>
+                                    @if (slot.IsPeakHour)
+                                    {
+                                        <span class="badge badge-soft-warning">Giờ vàng</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge badge-soft-success">Giờ thường</span>
+                                    }
+                                </td>
+                                <td class="fw-bold text-success">@slot.Price.ToString("N0") đ</td>
+                                <td class="small text-muted">@slot.Note</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Đánh giá sân bóng -->
+        <div class="card-clean p-4">
+            <h5 class="fw-bold mb-3">Đánh giá từ khách hàng (@Model.Reviews.Count)</h5>
+            @if (UserContext.CurrentRole == UserRole.Customer)
+            {
+                <form asp-controller="Customer" asp-action="ReviewPitch" method="post" class="p-3 bg-light rounded-3 mb-4">
+                    <input type="hidden" name="pitchId" value="@p.Id" />
+                    <div class="row g-2 align-items-center">
+                        <div class="col-md-3">
+                            <label class="form-label small fw-semibold mb-1">Số sao</label>
+                            <select name="rating" class="form-select form-select-sm">
+                                <option value="5">5 ★ - Tuyệt vời</option>
+                                <option value="4">4 ★ - Rất tốt</option>
+                                <option value="3">3 ★ - Bình thường</option>
+                                <option value="2">2 ★ - Chưa hài lòng</option>
+                                <option value="1">1 ★ - Tệ</option>
+                            </select>
+                        </div>
+                        <div class="col-md-7">
+                            <label class="form-label small fw-semibold mb-1">Nhận xét của bạn</label>
+                            <input type="text" name="comment" class="form-control form-control-sm" placeholder="Chia sẻ trải nghiệm mặt sân, đèn, dịch vụ..." required />
+                        </div>
+                        <div class="col-md-2 d-flex align-items-end">
+                            <button type="submit" class="btn btn-sm btn-gp w-100 mt-md-4">Gửi</button>
+                        </div>
+                    </div>
+                </form>
+            }
+
+            @if (!Model.Reviews.Any())
+            {
+                <p class="text-muted mb-0">Chưa có đánh giá nào cho sân này.</p>
+            }
+            else
+            {
+                @foreach (var rv in Model.Reviews)
+                {
+                    <div class="border-bottom pb-3 mb-3">
+                        <div class="d-flex justify-content-between">
+                            <strong>@rv.CustomerName</strong>
+                            <span class="text-warning fw-semibold">@(new string('★', rv.Rating))@(new string('☆', 5 - rv.Rating))</span>
+                        </div>
+                        <div class="small text-muted mb-1">@rv.CreatedAt.ToString("dd/MM/yyyy HH:mm")</div>
+                        <div>@rv.Comment</div>
+                    </div>
+                }
+            }
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card-clean p-4 mb-4">
+            <h5 class="fw-bold mb-3">Hành động nhanh</h5>
+            @if (UserContext.CurrentRole == UserRole.Customer && p.Status != PitchStatus.Maintenance)
+            {
+                <a asp-controller="Customer" asp-action="BookPitch" asp-route-pitchId="@p.Id" class="btn btn-gp w-100 fw-semibold py-2 mb-2">
+                    ⚽ Đặt sân này ngay
+                </a>
+            }
+            else if (UserContext.CurrentRole == UserRole.Guest)
+            {
+                <div class="alert alert-info small mb-2">
+                    Bạn đang ở chế độ <strong>Khách vãng lai</strong>. Chuyển sang vai trò <strong>Khách hàng</strong> hoặc đăng ký/đăng nhập để đặt sân trực tuyến.
+                </div>
+                <div class="d-flex gap-2 mb-2">
+                    <a asp-controller="Account" asp-action="Register" class="btn btn-outline-success flex-fill">Đăng ký</a>
+                    <a asp-controller="Account" asp-action="Login" class="btn btn-gp flex-fill">Đăng nhập</a>
+                </div>
+            }
+            <a asp-action="PricingAndSchedule" asp-route-pitchTypeId="@p.PitchTypeId" class="btn btn-outline-primary w-100">
+                📅 Xem lịch sân trống hôm nay
+            </a>
+        </div>
+
+        <div class="card-clean p-4">
+            <h6 class="fw-bold mb-3">Dịch vụ hỗ trợ tại sân</h6>
+            <ul class="list-group list-group-flush">
+                @foreach (var svc in Model.AvailableServices)
+                {
+                    <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="fw-semibold small">@svc.Name</div>
+                            <div class="text-muted" style="font-size: 0.75rem;">@svc.Category • @svc.Unit</div>
+                        </div>
+                        <span class="fw-bold text-success small">@svc.Price.ToString("N0") đ</span>
+                    </li>
+                }
+            </ul>
+        </div>
+    </div>
+</div>

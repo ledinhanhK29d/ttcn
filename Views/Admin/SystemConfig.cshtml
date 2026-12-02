@@ -1,0 +1,57 @@
+@model SystemConfig
+@{
+    ViewData["Title"] = "Quản lý cấu hình hệ thống";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card-clean p-4">
+            <h5 class="fw-bold mb-1">Cấu hình chung hệ thống</h5>
+            <p class="text-muted small mb-4">Thiết lập thông tin cụm sân, giờ mở cửa, tỷ lệ đặt cọc và thông báo trang chủ</p>
+
+            <form asp-action="SystemConfig" method="post">
+                <div class="row g-3">
+                    <div class="col-12">
+                        <label class="form-label fw-semibold">Tên hệ thống / Cụm sân</label>
+                        <input asp-for="SystemName" class="form-control" required />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Hotline hỗ trợ</label>
+                        <input asp-for="Hotline" class="form-control" required />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Địa chỉ cụm sân</label>
+                        <input asp-for="Address" class="form-control" required />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold">Giờ mở cửa</label>
+                        <input asp-for="OpenTime" class="form-control" required />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold">Giờ đóng cửa</label>
+                        <input asp-for="CloseTime" class="form-control" required />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold">Tỷ lệ cọc mặc định (%)</label>
+                        <input asp-for="DefaultDepositPercent" type="number" min="0" max="100" class="form-control" required />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold">Hủy trước (giờ)</label>
+                        <input asp-for="CancelBeforeHours" type="number" min="1" max="72" class="form-control" required />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Lưu bản sao lưu (ngày)</label>
+                        <input asp-for="BackupRetentionDays" type="number" min="7" max="365" class="form-control" required />
+                    </div>
+                    <div class="col-md-8">
+                        <label class="form-label fw-semibold">Banner thông báo toàn hệ thống</label>
+                        <input asp-for="BannerNotice" class="form-control" />
+                    </div>
+                </div>
+                <div class="mt-4">
+                    <button type="submit" class="btn btn-gp fw-semibold px-4">Lưu cấu hình hệ thống</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

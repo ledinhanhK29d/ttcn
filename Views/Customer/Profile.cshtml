@@ -1,0 +1,63 @@
+@model UserAccount
+@{
+    ViewData["Title"] = "Thông tin cá nhân";
+}
+
+<div class="row g-4">
+    <div class="col-lg-4">
+        <div class="card-clean p-4 text-center">
+            <div class="mx-auto mb-3 rounded-circle d-grid place-items-center fw-bold text-white fs-3"
+                 style="width: 76px; height: 76px; background: linear-gradient(135deg, #10b981, #047857); display: grid; place-items: center;">
+                @(Model.FullName.Length > 0 ? Model.FullName[0] : 'K')
+            </div>
+            <h5 class="fw-bold mb-1">@Model.FullName</h5>
+            <div class="text-muted small mb-2">@@@Model.Username</div>
+            <span class="badge @Model.Role.ToBadgeClass() mb-3">@Model.Role.ToVietnamese()</span>
+
+            <div class="row g-2 border-top pt-3 mt-2">
+                <div class="col-6">
+                    <div class="small text-muted">Số lượt đặt</div>
+                    <div class="fw-bold fs-5">@ViewBag.TotalBookings</div>
+                </div>
+                <div class="col-6">
+                    <div class="small text-muted">Đã chi tiêu</div>
+                    <div class="fw-bold fs-5 text-success">@(((decimal)ViewBag.TotalSpent).ToString("N0")) đ</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-8">
+        <div class="card-clean p-4">
+            <h5 class="fw-bold mb-3">Cập nhật thông tin cá nhân</h5>
+            <form asp-action="Profile" method="post">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Tên đăng nhập</label>
+                        <input value="@Model.Username" class="form-control bg-light" readonly />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Họ và tên</label>
+                        <input asp-for="FullName" class="form-control" required />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Số điện thoại</label>
+                        <input asp-for="Phone" class="form-control" required />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Email</label>
+                        <input asp-for="Email" type="email" class="form-control" required />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Đổi mật khẩu (bỏ trống nếu giữ nguyên)</label>
+                        <input name="Password" type="password" class="form-control" placeholder="••••••••" />
+                    </div>
+                </div>
+                <div class="mt-4">
+                    <button type="submit" class="btn btn-gp fw-semibold px-4">Lưu thay đổi</button>
+                    <a asp-action="MyBookings" class="btn btn-outline-secondary ms-2">Xem lịch sử đặt sân</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

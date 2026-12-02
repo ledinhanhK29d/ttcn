@@ -1,0 +1,92 @@
+@model StaffScheduleViewModel
+@{
+    ViewData["Title"] = "Quản lý lịch sử dụng sân";
+}
+
+<div class="card-clean p-4 mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+            <h5 class="fw-bold mb-1">Điều phối lịch sử dụng sân ngày @Model.SelectedDate.ToString("dd/MM/yyyy")</h5>
+            <p class="text-muted small mb-0">Thực hiện Check-in khi khách nhận sân hoặc Hoàn thành trận đấu</p>
+        </div>
+        <form method="get" asp-action="FieldSchedule" class="d-flex gap-2 align-items-center">
+            <input type="date" name="date" value="@Model.SelectedDate.ToString("yyyy-MM-dd")" class="form-control form-control-sm" />
+            <button type="submit" class="btn btn-sm btn-gp">Lọc ngày</button>
+        </form>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table align-middle table-hover mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Mã đơn</th>
+                    <th>Sân bóng</th>
+                    <th>Khung giờ</th>
+                    <th>Khách hàng</th>
+                    <th>Trạng thái</th>
+                    <th>Thanh toán</th>
+                    <th class="text-end">Điều phối sân</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.DayBookings.Any())
+                {
+                    <tr><td colspan="7" class="text-center text-muted py-4">Chưa có lịch đặt sân nào trong ngày này.</td></tr>
+                }
+                else
+                {
+                    @foreach (var b in Model.DayBookings.OrderBy(x => x.TimeSlotId))
+                    {
+                        var pitch = Model.Pitches.FirstOrDefault(p => p.Id == b.PitchId);
+                        var slot = Model.TimeSlots.FirstOrDefault(s => s.Id == b.TimeSlotId);
+                        <tr>
+                            <td class="fw-bold text-primary">@b.BookingCode</td>
+                            <td>@pitch?.Name</td>
+                            <td><code>@slot?.TimeRange</code></td>
+                            <td>
+                                <div class="fw-semibold">@b.CustomerName</div>
+                                <div class="small text-muted">@b.CustomerPhone</div>
+                            </td>
+                            <td><span class="badge @b.Status.ToBadgeClass()">@b.Status.ToVietnamese()</span></td>
+                            <td><span class="badge @b.PaymentStatus.ToBadgeClass()">@b.PaymentStatus.ToVietnamese()</span></td>
+                            <td class="text-end">
+                                @if (b.Status == BookingStatus.Pending)
+                                {
+                                    <form asp-action="UpdateBookingStatus" method="post" class="d-inline">
+                                        <input type="hidden" name="bookingId" value="@b.Id" />
+                                        <input type="hidden" name="status" value="@BookingStatus.Confirmed" />
+                                        <input type="hidden" name="returnDate" value="@Model.SelectedDate.ToString("yyyy-MM-dd")" />
+                                        <button type="submit" class="btn btn-sm btn-outline-info">Xác nhận</button>
+                                    </form>
+                                }
+                                @if (b.Status is BookingStatus.Pending or BookingStatus.Confirmed)
+                                {
+                                    <form asp-action="UpdateBookingStatus" method="post" class="d-inline">
+                                        <input type="hidden" name="bookingId" value="@b.Id" />
+                                        <input type="hidden" name="status" value="@BookingStatus.CheckedIn" />
+                                        <input type="hidden" name="returnDate" value="@Model.SelectedDate.ToString("yyyy-MM-dd")" />
+                                        <button type="submit" class="btn btn-sm btn-primary">Check-in nhận sân</button>
+                                    </form>
+                                }
+                                @if (b.Status == BookingStatus.CheckedIn)
+                                {
+                                    <form asp-action="UpdateBookingStatus" method="post" class="d-inline">
+                                        <input type="hidden" name="bookingId" value="@b.Id" />
+                                        <input type="hidden" name="status" value="@BookingStatus.Completed" />
+                                        <input type="hidden" name="returnDate" value="@Model.SelectedDate.ToString("yyyy-MM-dd")" />
+                                        <button type="submit" class="btn btn-sm btn-success">Hoàn thành trận</button>
+                                    </form>
+                                    <a asp-action="ExtraServices" class="btn btn-sm btn-outline-secondary">+ Dịch vụ</a>
+                                }
+                                @if (b.PaymentStatus != PaymentStatus.Paid)
+                                {
+                                    <a asp-action="Invoices" class="btn btn-sm btn-outline-success">Thu tiền</a>
+                                }
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

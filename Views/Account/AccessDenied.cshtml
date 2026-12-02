@@ -1,0 +1,15 @@
+@{
+    ViewData["Title"] = "Không có quyền truy cập";
+}
+<div class="card-clean p-5 text-center mx-auto" style="max-width: 560px;">
+    <div style="font-size: 3rem;">🔒</div>
+    <h4 class="fw-bold mt-2">Bạn chưa có quyền truy cập chức năng này</h4>
+    <p class="text-muted">
+        Chức năng này yêu cầu vai trò: <strong>@(ViewBag.RequiredRole ?? "Được cấp quyền")</strong>.
+        Bạn có thể sử dụng thanh chuyển vai trò ở góc trên bên phải hoặc đăng nhập bằng tài khoản phù hợp.
+    </p>
+    <div class="d-flex justify-content-center gap-2 mt-3">
+        <a asp-controller="Home" asp-action="Index" class="btn btn-outline-secondary">Về trang chủ</a>
+        <a asp-controller="Account" asp-action="Login" class="btn btn-gp">Đăng nhập tài khoản khác</a>
+    </div>
+</div>

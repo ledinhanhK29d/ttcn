@@ -1,0 +1,87 @@
+@model StaffWalkInBookingViewModel
+@{
+    ViewData["Title"] = "Đặt sân cho khách hàng";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card-clean p-4">
+            <h5 class="fw-bold mb-1">Tạo đơn đặt sân trực tiếp / qua điện thoại</h5>
+            <p class="text-muted small mb-4">Dành cho nhân viên đặt sân giúp khách hàng vãng lai hoặc khách gọi điện</p>
+
+            <form asp-action="WalkInBooking" method="post">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Tên khách hàng / Đội bóng</label>
+                        <input asp-for="CustomerName" class="form-control" placeholder="VD: Anh Hùng - FC Quận 7" required />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Số điện thoại liên hệ</label>
+                        <input asp-for="CustomerPhone" class="form-control" placeholder="09xx xxx xxx" required />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Chọn sân bóng</label>
+                        <select asp-for="PitchId" class="form-select" id="staffPitchSelect">
+                            @foreach (var p in Model.Pitches)
+                            {
+                                var t = Model.PitchTypes.FirstOrDefault(x => x.Id == p.PitchTypeId);
+                                <option value="@p.Id" data-type="@p.PitchTypeId">@p.Name (@t?.Name)</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Ngày sử dụng</label>
+                        <input asp-for="BookingDate" type="date" class="form-control" required />
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label fw-semibold">Khung giờ</label>
+                        <select asp-for="TimeSlotId" class="form-select" id="staffSlotSelect">
+                            @foreach (var s in Model.TimeSlots)
+                            {
+                                <option value="@s.Id" data-type="@s.PitchTypeId">@s.SlotName (@s.TimeRange) — @s.Price.ToString("N0") đ</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label fw-semibold">Ghi chú</label>
+                        <input asp-for="Notes" class="form-control" placeholder="VD: Khách đặt qua hotline, nhận sân ngay..." />
+                    </div>
+                    <div class="col-12">
+                        <div class="form-check">
+                            <input asp-for="CheckInImmediately" class="form-check-input" type="checkbox" />
+                            <label asp-for="CheckInImmediately" class="form-check-label fw-semibold">
+                                Check-in nhận sân ngay (chuyển sân sang trạng thái Đang sử dụng)
+                            </label>
+                        </div>
+                    </div>
+                </div>
+                <div class="mt-4 d-flex gap-2">
+                    <button type="submit" class="btn btn-gp fw-semibold px-4">Lưu đơn đặt sân</button>
+                    <a asp-action="FieldSchedule" class="btn btn-outline-secondary">Xem lịch sử dụng sân</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    (function () {
+        const pitchSel = document.getElementById('staffPitchSelect');
+        const slotSel = document.getElementById('staffSlotSelect');
+        function syncSlots() {
+            const typeId = pitchSel.selectedOptions[0]?.dataset.type;
+            let first = null;
+            Array.from(slotSel.options).forEach(o => {
+                const ok = o.dataset.type === typeId;
+                o.hidden = !ok;
+                o.disabled = !ok;
+                if (ok && !first) first = o;
+            });
+            if (slotSel.selectedOptions[0]?.disabled && first) slotSel.value = first.value;
+        }
+        pitchSel.addEventListener('change', syncSlots);
+        syncSlots();
+    })();
+</script>
+}

@@ -1,0 +1,88 @@
+@model List<Booking>
+@{
+    ViewData["Title"] = "Quản lý dịch vụ phát sinh";
+    var pitches = ViewBag.Pitches as List<Pitch> ?? new();
+    var slots = ViewBag.Slots as List<TimeSlotPrice> ?? new();
+    var services = ViewBag.Services as List<ExtraService> ?? new();
+}
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="card-clean p-4">
+            <h5 class="fw-bold mb-3">Ghi nhận dịch vụ phát sinh tại sân</h5>
+            <form asp-action="AddBookingService" method="post">
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Chọn đơn đang sử dụng / đã xác nhận</label>
+                    <select name="bookingId" class="form-select" required>
+                        @foreach (var b in Model)
+                        {
+                            var p = pitches.FirstOrDefault(x => x.Id == b.PitchId);
+                            <option value="@b.Id">@b.BookingCode — @p?.Name (@b.CustomerName) [@b.Status.ToVietnamese()]</option>
+                        }
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Dịch vụ / Nước uống / Dụng cụ</label>
+                    <select name="serviceId" class="form-select" required>
+                        @foreach (var s in services)
+                        {
+                            <option value="@s.Id">@s.Name — @s.Price.ToString("N0") đ / @s.Unit (Tồn: @s.Stock)</option>
+                        }
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Số lượng</label>
+                    <input type="number" name="quantity" class="form-control" value="1" min="1" max="50" required />
+                </div>
+                <button type="submit" class="btn btn-gp w-100 fw-semibold">+ Thêm dịch vụ vào hóa đơn</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="card-clean p-4">
+            <h5 class="fw-bold mb-3">Chi tiết dịch vụ các đơn đang hoạt động</h5>
+            @if (!Model.Any())
+            {
+                <p class="text-muted">Không có đơn nào đang hoạt động.</p>
+            }
+            else
+            {
+                @foreach (var b in Model)
+                {
+                    var p = pitches.FirstOrDefault(x => x.Id == b.PitchId);
+                    var sl = slots.FirstOrDefault(x => x.Id == b.TimeSlotId);
+                    <div class="border rounded-3 p-3 mb-3">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <div>
+                                <strong class="text-primary">@b.BookingCode</strong> — <strong>@p?.Name</strong> (@sl?.TimeRange)
+                                <div class="small text-muted">Khách: @b.CustomerName</div>
+                            </div>
+                            <span class="badge @b.Status.ToBadgeClass()">@b.Status.ToVietnamese()</span>
+                        </div>
+                        @if (b.Services.Any())
+                        {
+                            <ul class="list-unstyled small mb-2">
+                                @foreach (var item in b.Services)
+                                {
+                                    <li class="d-flex justify-content-between">
+                                        <span>• @item.ServiceName x @item.Quantity @item.Unit</span>
+                                        <strong>@item.LineTotal.ToString("N0") đ</strong>
+                                    </li>
+                                }
+                            </ul>
+                        }
+                        else
+                        {
+                            <div class="small text-muted mb-2">Chưa gọi dịch vụ phát sinh.</div>
+                        }
+                        <div class="border-top pt-2 d-flex justify-content-between small">
+                            <span>Tổng dịch vụ: <strong>@b.ServicesTotal.ToString("N0") đ</strong></span>
+                            <span>Tổng đơn: <strong class="text-success">@b.TotalAmount.ToString("N0") đ</strong></span>
+                        </div>
+                    </div>
+                }
+            }
+        </div>
+    </div>
+</div>

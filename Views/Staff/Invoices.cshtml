@@ -1,0 +1,92 @@
+@model StaffInvoicesViewModel
+@{
+    ViewData["Title"] = "Lập hóa đơn & Thu tiền";
+}
+
+<div class="card-clean p-4 mb-4">
+    <h5 class="fw-bold mb-3">Đơn đặt sân chờ lập hóa đơn / thu tiền còn lại</h5>
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Mã đơn</th>
+                    <th>Khách hàng</th>
+                    <th>Sân bóng</th>
+                    <th>Tiền sân + Dịch vụ</th>
+                    <th>Đã cọc / trả</th>
+                    <th>Còn phải thu</th>
+                    <th class="text-end">Lập hóa đơn & Thu tiền</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.ReadyForInvoiceBookings.Any())
+                {
+                    <tr><td colspan="7" class="text-center text-muted py-3">Tất cả đơn hoạt động đã được thanh toán đủ.</td></tr>
+                }
+                else
+                {
+                    @foreach (var b in Model.ReadyForInvoiceBookings)
+                    {
+                        var pitch = Model.Pitches.FirstOrDefault(p => p.Id == b.PitchId);
+                        <tr>
+                            <td class="fw-bold text-primary">@b.BookingCode</td>
+                            <td>@b.CustomerName</td>
+                            <td>@pitch?.Name</td>
+                            <td>@b.TotalAmount.ToString("N0") đ</td>
+                            <td class="text-success">@b.PaidAmount.ToString("N0") đ</td>
+                            <td class="fw-bold text-danger">@b.RemainingAmount.ToString("N0") đ</td>
+                            <td class="text-end">
+                                <form asp-action="CreateOrSettleInvoice" method="post" class="d-inline-flex gap-1 align-items-center">
+                                    <input type="hidden" name="bookingId" value="@b.Id" />
+                                    <select name="paymentMethod" class="form-select form-select-sm" style="width: auto;">
+                                        <option value="Tiền mặt">Tiền mặt</option>
+                                        <option value="Chuyển khoản QR">Chuyển khoản QR</option>
+                                        <option value="Quẹt thẻ POS">Quẹt thẻ POS</option>
+                                    </select>
+                                    <button type="submit" class="btn btn-sm btn-gp text-nowrap">Xuất HĐ & Thu đủ</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card-clean p-4">
+    <h5 class="fw-bold mb-3">Lịch sử hóa đơn đã lập</h5>
+    <div class="table-responsive">
+        <table class="table align-middle table-hover mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Số hóa đơn</th>
+                    <th>Mã đơn</th>
+                    <th>Khách hàng</th>
+                    <th>Sân</th>
+                    <th>Hình thức</th>
+                    <th>Tổng tiền</th>
+                    <th>Nhân viên lập</th>
+                    <th class="text-end">Xem</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var inv in Model.Invoices)
+                {
+                    <tr>
+                        <td class="fw-bold">@inv.InvoiceCode</td>
+                        <td>@inv.BookingCode</td>
+                        <td>@inv.CustomerName</td>
+                        <td>@inv.PitchName</td>
+                        <td><span class="badge badge-soft-info">@inv.PaymentMethod</span></td>
+                        <td class="fw-bold text-success">@inv.TotalAmount.ToString("N0") đ</td>
+                        <td class="small text-muted">@inv.IssuedByStaff • @inv.IssuedAt.ToString("dd/MM HH:mm")</td>
+                        <td class="text-end">
+                            <a asp-action="InvoiceDetails" asp-route-id="@inv.Id" class="btn btn-sm btn-outline-primary">In / Chi tiết</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

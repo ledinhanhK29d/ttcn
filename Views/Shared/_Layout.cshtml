@@ -1,0 +1,275 @@
+﻿@inject UserContextService UserContext
+@inject MockDataService DataStore
+@{
+    var role = UserContext.CurrentRole;
+    var currentUser = UserContext.CurrentUser;
+    var ctrl = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    var act = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+    string IsActive(string c, string a) => ctrl.Equals(c, StringComparison.OrdinalIgnoreCase) && act.Equals(a, StringComparison.OrdinalIgnoreCase) ? "active" : "";
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - @DataStore.Config.SystemName</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <div class="app-shell">
+        <!-- Sidebar -->
+        <aside id="appSidebar" class="app-sidebar">
+            <a asp-controller="Home" asp-action="Index" class="sidebar-brand">
+                <div class="brand-icon">GP</div>
+                <div>
+                    <div class="fw-bold lh-sm" style="font-size: 0.95rem;">GreenPitch</div>
+                    <div style="font-size: 0.72rem; color: #94a3b8;">Quản lý & Đặt sân bóng</div>
+                </div>
+            </a>
+
+            <!-- Shared / Guest Functions -->
+            <div class="sidebar-section-title">Cổng thông tin sân</div>
+            <ul class="sidebar-nav">
+                <li>
+                    <a class="sidebar-link @IsActive("Home", "Index")" asp-controller="Home" asp-action="Index">
+                        <span>⚽</span> Danh sách & Tìm sân
+                    </a>
+                </li>
+                <li>
+                    <a class="sidebar-link @IsActive("Home", "PricingAndSchedule")" asp-controller="Home" asp-action="PricingAndSchedule">
+                        <span>📅</span> Bảng giá & Lịch trống
+                    </a>
+                </li>
+            </ul>
+
+            @if (role == UserRole.Customer)
+            {
+                <div class="sidebar-section-title">Khách hàng</div>
+                <ul class="sidebar-nav">
+                    <li>
+                        <a class="sidebar-link @IsActive("Customer", "BookPitch")" asp-controller="Customer" asp-action="BookPitch">
+                            <span>🏟️</span> Đặt sân trực tuyến
+                        </a>
+                    </li>
+                    <li>
+                        <a class="sidebar-link @IsActive("Customer", "MyBookings")" asp-controller="Customer" asp-action="MyBookings">
+                            <span>🧾</span> Lịch sử & Đơn đặt sân
+                        </a>
+                    </li>
+                    <li>
+                        <a class="sidebar-link @IsActive("Customer", "Profile")" asp-controller="Customer" asp-action="Profile">
+                            <span>👤</span> Thông tin cá nhân
+                        </a>
+                    </li>
+                </ul>
+            }
+
+            @if (role == UserRole.Staff || role == UserRole.Manager)
+            {
+                <div class="sidebar-section-title">Nghiệp vụ Nhân viên</div>
+                <ul class="sidebar-nav">
+                    <li>
+                        <a class="sidebar-link @IsActive("Staff", "PendingBookings")" asp-controller="Staff" asp-action="PendingBookings">
+                            <span>📥</span> Tiếp nhận & Xác nhận đơn
+                        </a>
+                    </li>
+                    <li>
+                        <a class="sidebar-link @IsActive("Staff", "WalkInBooking")" asp-controller="Staff" asp-action="WalkInBooking">
+                            <span>📞</span> Đặt sân cho khách
+                        </a>
+                    </li>
+                    <li>
+                        <a class="sidebar-link @IsActive("Staff", "FieldSchedule")" asp-controller="Staff" asp-action="FieldSchedule">
+                            <span>🗓️</span> Lịch sử dụng sân
+                        </a>
+                    </li>
+                    <li>
+                        <a class="sidebar-link @IsActive("Staff", "PitchStatuses")" asp-controller="Staff" asp-action="PitchStatuses">
+                            <span>🚦</span> Cập nhật trạng thái sân
+                        </a>
+                    </li>
+                    <li>
+                        <a class="sidebar-link @IsActive("Staff", "ExtraServices")" asp-controller="Staff" asp-action="ExtraServices">
+                            <span>🥤</span> Dịch vụ phát sinh
+                        </a>
+                    </li>
+                    <li>
+                        <a class="sidebar-link @IsActive("Staff", "Invoices")" asp-controller="Staff" asp-action="Invoices">
+                            <span>💵</span> Hóa đơn & Thu tiền
+                        </a>
+                    </li>
+                </ul>
+            }
+
+            @if (role == UserRole.Manager)
+            {
+                <div class="sidebar-section-title">Quản lý vận hành</div>
+                <ul class="sidebar-nav">
+                    <li>
+                        <a class="sidebar-link @IsActive("Manager", "RevenueReport")" asp-controller="Manager" asp-action="RevenueReport">
+                            <span>📊</span> Thống kê & Doanh thu
+                        </a>
+                    </li>
+                    <li>
+                        <a class="sidebar-link @IsActive("Manager", "AllBookings")" asp-controller="Manager" asp-action="AllBookings">
+                            <span>📋</span> Quản lý đơn đặt sân
+                        </a>
+                    </li>
+                    <li>
+                        <a class="sidebar-link @IsActive("Manager", "Pitches")" asp-controller="Manager" asp-action="Pitches">
+                            <span>🏟️</span> Quản lý sân bóng
+                        </a>
+                    </li>
+                    <li>
+                        <a class="sidebar-link @IsActive("Manager", "PitchTypes")" asp-controller="Manager" asp-action="PitchTypes">
+                            <span>🏷️</span> Quản lý loại sân
+                        </a>
+                    </li>
+                    <li>
+                        <a class="sidebar-link @IsActive("Manager", "TimeSlotPrices")" asp-controller="Manager" asp-action="TimeSlotPrices">
+                            <span>⏰</span> Khung giờ & Bảng giá
+                        </a>
+                    </li>
+                    <li>
+                        <a class="sidebar-link @IsActive("Manager", "Services")" asp-controller="Manager" asp-action="Services">
+                            <span>🧃</span> Quản lý dịch vụ
+                        </a>
+                    </li>
+                    <li>
+                        <a class="sidebar-link @IsActive("Manager", "Promotions")" asp-controller="Manager" asp-action="Promotions">
+                            <span>🎁</span> Quản lý khuyến mãi
+                        </a>
+                    </li>
+                    <li>
+                        <a class="sidebar-link @IsActive("Manager", "Maintenance")" asp-controller="Manager" asp-action="Maintenance">
+                            <span>🛠️</span> Quản lý bảo trì sân
+                        </a>
+                    </li>
+                    <li>
+                        <a class="sidebar-link @IsActive("Manager", "StaffList")" asp-controller="Manager" asp-action="StaffList">
+                            <span>🧑‍💼</span> Quản lý nhân viên
+                        </a>
+                    </li>
+                    <li>
+                        <a class="sidebar-link @IsActive("Manager", "Customers")" asp-controller="Manager" asp-action="Customers">
+                            <span>👥</span> Quản lý khách hàng
+                        </a>
+                    </li>
+                </ul>
+            }
+
+            @if (role == UserRole.Admin)
+            {
+                <div class="sidebar-section-title">Quản trị hệ thống</div>
+                <ul class="sidebar-nav">
+                    <li>
+                        <a class="sidebar-link @IsActive("Admin", "Accounts")" asp-controller="Admin" asp-action="Accounts">
+                            <span>🔐</span> Quản lý & Khóa tài khoản
+                        </a>
+                    </li>
+                    <li>
+                        <a class="sidebar-link @IsActive("Admin", "Roles")" asp-controller="Admin" asp-action="Roles">
+                            <span>🎭</span> Quản lý vai trò
+                        </a>
+                    </li>
+                    <li>
+                        <a class="sidebar-link @IsActive("Admin", "Permissions")" asp-controller="Admin" asp-action="Permissions">
+                            <span>🛡️</span> Phân quyền người dùng
+                        </a>
+                    </li>
+                    <li>
+                        <a class="sidebar-link @IsActive("Admin", "SystemConfig")" asp-controller="Admin" asp-action="SystemConfig">
+                            <span>⚙️</span> Cấu hình hệ thống
+                        </a>
+                    </li>
+                    <li>
+                        <a class="sidebar-link @IsActive("Admin", "BackupRestore")" asp-controller="Admin" asp-action="BackupRestore">
+                            <span>💾</span> Sao lưu & Phục hồi
+                        </a>
+                    </li>
+                </ul>
+            }
+
+            <div class="sidebar-footer">
+                <div class="d-flex align-items-center justify-content-between mb-1">
+                    <span class="fw-semibold text-white">@UserContext.DisplayName</span>
+                </div>
+                <span class="badge @role.ToBadgeClass()">@role.ToVietnamese()</span>
+                <div class="mt-2" style="font-size: 0.72rem;">Hotline: @DataStore.Config.Hotline</div>
+            </div>
+        </aside>
+
+        <!-- Main Workspace -->
+        <div class="app-main">
+            <header class="app-topbar">
+                <div class="d-flex align-items-center gap-2">
+                    <button type="button" class="btn btn-sm btn-outline-secondary d-lg-none" onclick="document.getElementById('appSidebar').classList.toggle('mobile-open')">☰</button>
+                    <div>
+                        <span class="fw-bold text-dark">@ViewData["Title"]</span>
+                        <span class="d-none d-md-inline text-muted small ms-2">| @DataStore.Config.OpenTime - @DataStore.Config.CloseTime</span>
+                    </div>
+                </div>
+
+                <!-- 5-Actor Role Switcher for Instant UI Exploration -->
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <form asp-controller="Account" asp-action="SwitchRole" method="post" class="role-switcher">
+                        <span class="small text-muted px-2 fw-semibold d-none d-xl-inline">Chế độ xem:</span>
+                        @foreach (UserRole r in Enum.GetValues<UserRole>())
+                        {
+                            <button type="submit" name="role" value="@r"
+                                    class="role-pill-btn @(role == r ? "active" : "")">
+                                @r.ToVietnamese()
+                            </button>
+                        }
+                    </form>
+
+                    @if (role == UserRole.Guest)
+                    {
+                        <a asp-controller="Account" asp-action="Register" class="btn btn-sm btn-outline-success">Đăng ký</a>
+                        <a asp-controller="Account" asp-action="Login" class="btn btn-sm btn-gp">Đăng nhập</a>
+                    }
+                    else
+                    {
+                        <form asp-controller="Account" asp-action="Logout" method="post" class="d-inline">
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Đăng xuất</button>
+                        </form>
+                    }
+                </div>
+            </header>
+
+            <main class="app-content">
+                @if (!string.IsNullOrWhiteSpace(DataStore.Config.BannerNotice))
+                {
+                    <div class="alert alert-success d-flex align-items-center justify-content-between py-2 px-3 mb-3 border-0 shadow-sm" style="background: #ecfdf5; color: #065f46;">
+                        <span>📢 <strong>Thông báo:</strong> @DataStore.Config.BannerNotice</span>
+                        <small class="text-muted d-none d-md-inline">@DataStore.Config.Address</small>
+                    </div>
+                }
+
+                @if (TempData["Success"] != null)
+                {
+                    <div class="alert alert-success alert-dismissible fade show" role="alert">
+                        ✅ @TempData["Success"]
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                }
+                @if (TempData["Error"] != null)
+                {
+                    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                        ⚠️ @TempData["Error"]
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                }
+
+                @RenderBody()
+            </main>
+        </div>
+    </div>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

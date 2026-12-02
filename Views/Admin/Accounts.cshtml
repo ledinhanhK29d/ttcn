@@ -1,0 +1,127 @@
+@model List<UserAccount>
+@{
+    ViewData["Title"] = "Quản lý & Khóa/Mở khóa tài khoản";
+    UserRole? filterRole = ViewBag.FilterRole;
+}
+
+<div class="card-clean p-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <form method="get" asp-action="Accounts" class="d-flex flex-wrap gap-2">
+            <input type="text" name="keyword" value="@ViewBag.Keyword" class="form-control form-control-sm" style="width: 220px;" placeholder="Tìm username, tên, email..." />
+            <select name="role" class="form-select form-select-sm" style="width: auto;">
+                <option value="">Tất cả vai trò</option>
+                @foreach (UserRole r in Enum.GetValues<UserRole>())
+                {
+                    if (r == UserRole.Guest) continue;
+                    <option value="@r" selected="@(filterRole == r)">@r.ToVietnamese()</option>
+                }
+            </select>
+            <button type="submit" class="btn btn-sm btn-gp">Lọc</button>
+        </form>
+        <button type="button" class="btn btn-sm btn-gp fw-semibold" data-bs-toggle="modal" data-bs-target="#addAccountModal">+ Tạo tài khoản</button>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table align-middle table-hover mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Tài khoản</th>
+                    <th>Họ và tên</th>
+                    <th>Liên hệ</th>
+                    <th>Vai trò</th>
+                    <th>Trạng thái</th>
+                    <th>Đăng nhập gần nhất</th>
+                    <th class="text-end">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var acc in Model)
+                {
+                    <tr>
+                        <td><code>@acc.Username</code></td>
+                        <td class="fw-bold">@acc.FullName</td>
+                        <td>
+                            <div class="small">@acc.Phone</div>
+                            <div class="small text-muted">@acc.Email</div>
+                        </td>
+                        <td><span class="badge @acc.Role.ToBadgeClass()">@acc.Role.ToVietnamese()</span></td>
+                        <td>
+                            @if (acc.IsLocked)
+                            {
+                                <span class="badge badge-soft-danger">🔒 Đã khóa</span>
+                            }
+                            else
+                            {
+                                <span class="badge badge-soft-success">🔓 Hoạt động</span>
+                            }
+                        </td>
+                        <td class="small text-muted">@(acc.LastLoginAt?.ToString("dd/MM/yyyy HH:mm") ?? "Chưa đăng nhập")</td>
+                        <td class="text-end">
+                            <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#editAcc-@acc.Id">Sửa</button>
+                            <a asp-action="Permissions" asp-route-userId="@acc.Id" class="btn btn-sm btn-outline-secondary">Phân quyền</a>
+                            <form asp-action="ToggleLock" method="post" class="d-inline">
+                                <input type="hidden" name="id" value="@acc.Id" />
+                                <button type="submit" class="btn btn-sm @(acc.IsLocked ? "btn-success" : "btn-outline-danger")">
+                                    @(acc.IsLocked ? "Mở khóa" : "Khóa")
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+
+                    <div class="modal fade" id="editAcc-@acc.Id" tabindex="-1">
+                        <div class="modal-dialog">
+                            <form asp-action="SaveAccount" method="post" class="modal-content">
+                                <div class="modal-header"><h6 class="modal-title fw-bold">Sửa tài khoản @acc.Username</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                                <div class="modal-body">
+                                    <input type="hidden" name="Id" value="@acc.Id" />
+                                    <input type="hidden" name="Username" value="@acc.Username" />
+                                    <div class="mb-2"><label class="form-label small fw-semibold">Họ và tên</label><input name="FullName" class="form-control" value="@acc.FullName" required /></div>
+                                    <div class="mb-2"><label class="form-label small fw-semibold">Số điện thoại</label><input name="Phone" class="form-control" value="@acc.Phone" /></div>
+                                    <div class="mb-2"><label class="form-label small fw-semibold">Email</label><input name="Email" type="email" class="form-control" value="@acc.Email" /></div>
+                                    <div class="mb-2">
+                                        <label class="form-label small fw-semibold">Vai trò</label>
+                                        <select name="Role" class="form-select">
+                                            @foreach (UserRole r in Enum.GetValues<UserRole>())
+                                            {
+                                                if (r == UserRole.Guest) continue;
+                                                <option value="@r" selected="@(acc.Role == r)">@r.ToVietnamese()</option>
+                                            }
+                                        </select>
+                                    </div>
+                                    <div class="mb-2"><label class="form-label small fw-semibold">Đặt lại mật khẩu (bỏ trống nếu giữ nguyên)</label><input name="Password" type="password" class="form-control" /></div>
+                                </div>
+                                <div class="modal-footer"><button type="submit" class="btn btn-gp">Lưu cập nhật</button></div>
+                            </form>
+                        </div>
+                    </div>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="modal fade" id="addAccountModal" tabindex="-1">
+    <div class="modal-dialog">
+        <form asp-action="SaveAccount" method="post" class="modal-content">
+            <div class="modal-header"><h6 class="modal-title fw-bold">Tạo tài khoản mới</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                <div class="mb-2"><label class="form-label small fw-semibold">Tên đăng nhập</label><input name="Username" class="form-control" required /></div>
+                <div class="mb-2"><label class="form-label small fw-semibold">Họ và tên</label><input name="FullName" class="form-control" required /></div>
+                <div class="mb-2"><label class="form-label small fw-semibold">Số điện thoại</label><input name="Phone" class="form-control" /></div>
+                <div class="mb-2"><label class="form-label small fw-semibold">Email</label><input name="Email" type="email" class="form-control" /></div>
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold">Vai trò</label>
+                    <select name="Role" class="form-select">
+                        @foreach (UserRole r in Enum.GetValues<UserRole>())
+                        {
+                            if (r == UserRole.Guest) continue;
+                            <option value="@r">@r.ToVietnamese()</option>
+                        }
+                    </select>
+                </div>
+                <div class="mb-2"><label class="form-label small fw-semibold">Mật khẩu</label><input name="Password" class="form-control" value="123" required /></div>
+            </div>
+            <div class="modal-footer"><button type="submit" class="btn btn-gp">Tạo tài khoản</button></div>
+        </form>
+    </div>
+</div>

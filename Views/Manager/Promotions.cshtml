@@ -1,0 +1,73 @@
+@model List<Promotion>
+@{
+    ViewData["Title"] = "Quản lý khuyến mãi";
+}
+
+<div class="card-clean p-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold mb-0">Chương trình khuyến mãi & Mã giảm giá</h5>
+        <button type="button" class="btn btn-gp btn-sm fw-semibold" data-bs-toggle="modal" data-bs-target="#addPromoModal">+ Tạo khuyến mãi</button>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Mã code</th>
+                    <th>Tên chương trình</th>
+                    <th>Mức giảm</th>
+                    <th>Đơn tối thiểu</th>
+                    <th>Thời gian áp dụng</th>
+                    <th>Trạng thái</th>
+                    <th class="text-end">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var pr in Model)
+                {
+                    <tr>
+                        <td><code class="fw-bold fs-6">@pr.Code</code></td>
+                        <td class="fw-semibold">@pr.Title</td>
+                        <td><span class="badge badge-soft-warning">-@pr.DiscountPercent% (tối đa @pr.MaxDiscount.ToString("N0") đ)</span></td>
+                        <td>@pr.MinOrderAmount.ToString("N0") đ</td>
+                        <td class="small">@pr.StartDate.ToString("dd/MM/yyyy") - @pr.EndDate.ToString("dd/MM/yyyy")</td>
+                        <td>
+                            <span class="badge @(pr.IsActive ? "badge-soft-success" : "badge-soft-danger")">
+                                @(pr.IsActive ? "Đang chạy" : "Đã tắt")
+                            </span>
+                        </td>
+                        <td class="text-end">
+                            <form asp-action="TogglePromotionStatus" method="post" class="d-inline">
+                                <input type="hidden" name="id" value="@pr.Id" />
+                                <button type="submit" class="btn btn-sm btn-outline-secondary">@(pr.IsActive ? "Tắt mã" : "Bật mã")</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="modal fade" id="addPromoModal" tabindex="-1">
+    <div class="modal-dialog">
+        <form asp-action="SavePromotion" method="post" class="modal-content">
+            <div class="modal-header"><h6 class="modal-title fw-bold">Tạo mã khuyến mãi mới</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                <input type="hidden" name="IsActive" value="true" />
+                <div class="mb-2"><label class="form-label small fw-semibold">Mã khuyến mãi</label><input name="Code" class="form-control text-uppercase" placeholder="VD: CUOITUAN20" required /></div>
+                <div class="mb-2"><label class="form-label small fw-semibold">Tên chương trình</label><input name="Title" class="form-control" required /></div>
+                <div class="row g-2 mb-2">
+                    <div class="col-4"><label class="form-label small fw-semibold">Giảm (%)</label><input type="number" name="DiscountPercent" class="form-control" value="10" min="1" max="100" required /></div>
+                    <div class="col-4"><label class="form-label small fw-semibold">Tối đa (đ)</label><input type="number" name="MaxDiscount" class="form-control" value="150000" required /></div>
+                    <div class="col-4"><label class="form-label small fw-semibold">Đơn từ (đ)</label><input type="number" name="MinOrderAmount" class="form-control" value="250000" required /></div>
+                </div>
+                <div class="row g-2">
+                    <div class="col-6"><label class="form-label small fw-semibold">Từ ngày</label><input type="date" name="StartDate" class="form-control" value="@DateTime.Today.ToString("yyyy-MM-dd")" required /></div>
+                    <div class="col-6"><label class="form-label small fw-semibold">Đến ngày</label><input type="date" name="EndDate" class="form-control" value="@DateTime.Today.AddDays(30).ToString("yyyy-MM-dd")" required /></div>
+                </div>
+            </div>
+            <div class="modal-footer"><button type="submit" class="btn btn-gp">Lưu khuyến mãi</button></div>
+        </form>
+    </div>
+</div>
