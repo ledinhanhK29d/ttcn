@@ -36,13 +36,13 @@
 
     <div class="col-lg-7">
         <div class="card-clean p-4 h-100">
-            <h5 class="fw-bold mb-3">Đánh giá sân từ khách hàng (DanhGia)</h5>
+            <h5 class="fw-bold mb-3">Đánh giá sân từ khách hàng</h5>
             @foreach (var (dg, ct, san, kh) in Model.PendingReviews)
             {
                 <div class="border rounded-3 p-3 mb-3">
                     <div class="d-flex justify-content-between">
                         <strong>@kh.HoTen — @san.TenSan</strong>
-                        <span class="text-warning">@(new string('★', dg.SoSao))</span>
+                        <span class="rating"><svg class="ic star" style="fill: currentColor;" aria-hidden="true"><use href="#i-star" /></svg> @dg.SoSao/5</span>
                     </div>
                     <div class="small text-muted mb-1">@ct.BatDau.ToString("dd/MM/yyyy HH:mm")</div>
                     <p class="mb-2">@dg.BinhLuan</p>

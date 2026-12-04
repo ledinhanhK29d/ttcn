@@ -74,15 +74,15 @@ else
                             <div class="d-flex flex-wrap justify-content-lg-end gap-2">
                                 @if (ds.TrangThai is not (TrangThaiDatSan.DaHuy or TrangThaiDatSan.TuChoi) && item.ConPhaiThu > 0)
                                 {
-                                    <button type="button" class="btn btn-sm btn-gp" data-bs-toggle="modal" data-bs-target="#payModal-@ds.DatSanID">💳 Thanh toán / Cọc</button>
+                                    <button type="button" class="btn btn-sm btn-gp" data-bs-toggle="modal" data-bs-target="#payModal-@ds.DatSanID"><svg class="ic" aria-hidden="true"><use href="#i-credit-card" /></svg> Thanh toán / Cọc</button>
                                 }
                                 @if (ds.TrangThai is TrangThaiDatSan.ChoXacNhan or TrangThaiDatSan.DaXacNhan or TrangThaiDatSan.DangSuDung)
                                 {
-                                    <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#svcModal-@ds.DatSanID">🥤 Đặt thêm DV</button>
+                                    <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#svcModal-@ds.DatSanID"><svg class="ic" aria-hidden="true"><use href="#i-cup" /></svg> Đặt thêm DV</button>
                                 }
                                 @if (canModify && firstCt != null)
                                 {
-                                    <button type="button" class="btn btn-sm btn-outline-warning" data-bs-toggle="modal" data-bs-target="#reschedModal-@ds.DatSanID">🗓️ Đổi giờ</button>
+                                    <button type="button" class="btn btn-sm btn-outline-warning" data-bs-toggle="modal" data-bs-target="#reschedModal-@ds.DatSanID"><svg class="ic" aria-hidden="true"><use href="#i-calendar" /></svg> Đổi giờ</button>
                                     <form asp-action="CancelBooking" method="post" class="d-inline" onsubmit="return confirm('Xác nhận hủy đơn #@ds.DatSanID?');">
                                         <input type="hidden" name="datSanId" value="@ds.DatSanID" />
                                         <button type="submit" class="btn btn-sm btn-outline-danger">Hủy đơn</button>
@@ -90,7 +90,7 @@ else
                                 }
                                 @foreach (var (ct, san, dg) in item.ChiTiets.Where(x => x.ChiTiet.TrangThai == TrangThaiDatSan.HoanThanh && x.DanhGia == null))
                                 {
-                                    <button type="button" class="btn btn-sm btn-warning" data-bs-toggle="modal" data-bs-target="#revModal-@ct.ChiTietDatSanID">⭐ Đánh giá @san.TenSan</button>
+                                    <button type="button" class="btn btn-sm btn-warning" data-bs-toggle="modal" data-bs-target="#revModal-@ct.ChiTietDatSanID"><svg class="ic" aria-hidden="true"><use href="#i-star" /></svg> Đánh giá @san.TenSan</button>
                                 }
                             </div>
                         </div>
@@ -183,11 +183,11 @@ else
                                 <div class="mb-2">
                                     <label class="form-label small fw-semibold">Số sao (1 - 5)</label>
                                     <select name="soSao" class="form-select">
-                                        <option value="5">5 ★ - Tuyệt vời</option>
-                                        <option value="4">4 ★ - Rất tốt</option>
-                                        <option value="3">3 ★ - Bình thường</option>
-                                        <option value="2">2 ★ - Chưa tốt</option>
-                                        <option value="1">1 ★ - Rất tệ</option>
+                                        <option value="5">5 sao - Tuyệt vời</option>
+                                        <option value="4">4 sao - Rất tốt</option>
+                                        <option value="3">3 sao - Bình thường</option>
+                                        <option value="2">2 sao - Chưa tốt</option>
+                                        <option value="1">1 sao - Rất tệ</option>
                                     </select>
                                 </div>
                                 <div class="mb-2"><label class="form-label small fw-semibold">Bình luận</label><textarea name="binhLuan" class="form-control" rows="3" required></textarea></div>

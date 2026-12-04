@@ -53,11 +53,11 @@
                             {
                                 <form asp-action="ConfirmBooking" method="post" class="d-inline">
                                     <input type="hidden" name="datSanId" value="@ds.DatSanID" />
-                                    <button type="submit" class="btn btn-sm btn-success">✔ Xác nhận</button>
+                                    <button type="submit" class="btn btn-sm btn-success"><svg class="ic" aria-hidden="true"><use href="#i-check" /></svg> Xác nhận</button>
                                 </form>
                                 <form asp-action="RejectBooking" method="post" class="d-inline" onsubmit="return confirm('Từ chối đơn #@ds.DatSanID?');">
                                     <input type="hidden" name="datSanId" value="@ds.DatSanID" />
-                                    <button type="submit" class="btn btn-sm btn-outline-danger">✖ Từ chối</button>
+                                    <button type="submit" class="btn btn-sm btn-outline-danger"><svg class="ic" aria-hidden="true"><use href="#i-x" /></svg> Từ chối</button>
                                 </form>
                             }
                             else

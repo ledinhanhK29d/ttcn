@@ -9,7 +9,7 @@
             <div class="card-clean p-4 mb-4">
                 <div class="d-flex justify-content-between align-items-center mb-3">
                     <h5 class="fw-bold mb-0">1. Chọn sân bóng & Thời gian (độ chính xác phút)</h5>
-                    <a asp-action="RecurringBookings" class="btn btn-sm btn-outline-success">🔁 Đặt lịch định kỳ?</a>
+                    <a asp-action="RecurringBookings" class="btn btn-sm btn-outline-success"><svg class="ic" aria-hidden="true"><use href="#i-repeat" /></svg> Đặt lịch định kỳ?</a>
                 </div>
                 <div class="row g-3">
                     <div class="col-md-6">
@@ -43,7 +43,7 @@
             </div>
 
             <div class="card-clean p-4 mb-4">
-                <h5 class="fw-bold mb-3">2. Dịch vụ đi kèm (DichVu)</h5>
+                <h5 class="fw-bold mb-3">2. Dịch vụ đi kèm</h5>
                 <div class="row g-2">
                     @foreach (var dv in Model.DichVus)
                     {
@@ -90,7 +90,7 @@
 
         <div class="col-lg-4">
             <div class="card-clean p-4 position-sticky" style="top: 84px;">
-                <h5 class="fw-bold mb-3">4. Đặt cọc (ThanhToan)</h5>
+                <h5 class="fw-bold mb-3">4. Đặt cọc</h5>
                 <div class="form-check mb-3">
                     <input asp-for="DatCocNgay" class="form-check-input" type="checkbox" />
                     <label asp-for="DatCocNgay" class="form-check-label fw-semibold">Thực hiện đặt cọc ngay</label>

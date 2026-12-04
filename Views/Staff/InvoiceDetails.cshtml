@@ -5,15 +5,15 @@
 }
 
 <div class="mb-3 no-print d-flex gap-2">
-    <a asp-action="Invoices" class="btn btn-sm btn-outline-secondary">← Quay lại danh sách</a>
-    <button type="button" class="btn btn-sm btn-gp" onclick="window.print()">🖨️ In hóa đơn</button>
+    <a asp-action="Invoices" class="btn btn-sm btn-outline-secondary"><svg class="ic" aria-hidden="true"><use href="#i-arrow-left" /></svg> Quay lại danh sách</a>
+    <button type="button" class="btn btn-sm btn-gp" onclick="window.print()"><svg class="ic" aria-hidden="true"><use href="#i-printer" /></svg> In hóa đơn</button>
 </div>
 
 <div class="card-clean p-4 mx-auto" style="max-width: 760px;">
     <div class="d-flex justify-content-between border-bottom pb-3 mb-3">
         <div>
             <h4 class="fw-bold text-success mb-1">@ViewBag.TenWebsite</h4>
-            <div class="small text-muted">Cơ sở Demo, Nghệ An • Database: QuanLySanBong</div>
+            <div class="small text-muted">Cơ sở Nghệ An</div>
         </div>
         <div class="text-end">
             <div class="fw-bold fs-5">HÓA ĐƠN #@Model.HoaDonID</div>

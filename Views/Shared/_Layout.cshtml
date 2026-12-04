@@ -5,153 +5,189 @@
     var currentUser = UserContext.CurrentUser;
     var ctrl = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
     var act = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
-    string IsActive(string c, string a) => ctrl.Equals(c, StringComparison.OrdinalIgnoreCase) && act.Equals(a, StringComparison.OrdinalIgnoreCase) ? "active" : "";
+    bool IsOn(string c, string a) => ctrl.Equals(c, StringComparison.OrdinalIgnoreCase) && act.Equals(a, StringComparison.OrdinalIgnoreCase);
     var siteName = Db.GetConfig("TEN_WEBSITE", "Website sân bóng Demo");
     var openTime = Db.GetConfig("GIO_MO_CUA", "06:00");
     var closeTime = Db.GetConfig("GIO_DONG_CUA", "22:00");
-    var currency = Db.GetConfig("DON_VI_TIEN", "VND");
     var unreadCount = UserContext.UnreadNotificationCount;
+    var displayName = UserContext.DisplayName ?? "";
+    var initial = string.IsNullOrWhiteSpace(displayName) ? "K" : displayName.Trim().Split(' ').Last()[..1];
+
+    void NavLink(string c, string a, string icon, string text, int badge = 0)
+    {
+        var on = IsOn(c, a);
+        <li>
+            <a class="sidebar-link @(on ? "active" : "")" href="@Url.Action(a, c)" aria-current="@(on ? "page" : null)">
+                <svg class="ic" aria-hidden="true"><use href="#i-@icon" /></svg>
+                <span>@text</span>
+                @if (badge > 0)
+                {
+                    <span class="badge bg-danger ms-auto" aria-label="@badge chưa đọc">@badge</span>
+                }
+            </a>
+        </li>
+    }
 }
 <!DOCTYPE html>
 <html lang="vi">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#047857" />
     <title>@ViewData["Title"] - @siteName</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" />
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 </head>
 <body>
+    <partial name="_Icons" />
     <div class="app-shell">
-        <aside id="appSidebar" class="app-sidebar">
-            <a asp-controller="Home" asp-action="Index" class="sidebar-brand">
-                <div class="brand-icon">SB</div>
-                <div>
-                    <div class="fw-bold lh-sm" style="font-size: 0.95rem;">QuanLySanBong</div>
-                    <div style="font-size: 0.72rem; color: #94a3b8;">SQL 25 Bảng • @currency</div>
-                </div>
-            </a>
+        <aside id="appSidebar" class="app-sidebar" aria-label="Điều hướng chính">
+            <div class="d-flex align-items-center justify-content-between pe-2">
+                <a asp-controller="Home" asp-action="Index" class="sidebar-brand">
+                    <div class="brand-icon"><svg class="ic" aria-hidden="true"><use href="#i-ball" /></svg></div>
+                    <div>
+                        <div class="brand-name">Sân Bóng</div>
+                        <div class="brand-sub">Đặt sân &amp; Quản lý</div>
+                    </div>
+                </a>
+                <button type="button" class="icon-btn d-lg-none bg-transparent border-secondary text-white" aria-label="Đóng menu"
+                        onclick="document.getElementById('appSidebar').classList.remove('mobile-open')">
+                    <svg class="ic" aria-hidden="true"><use href="#i-x" /></svg>
+                </button>
+            </div>
 
-            <div class="sidebar-section-title">Khách vãng lai & Sân bóng</div>
-            <ul class="sidebar-nav">
-                <li><a class="sidebar-link @IsActive("Home", "Index")" asp-controller="Home" asp-action="Index"><span>⚽</span> Danh sách & Tìm sân</a></li>
-                <li><a class="sidebar-link @IsActive("Home", "PricingAndSchedule")" asp-controller="Home" asp-action="PricingAndSchedule"><span>📅</span> Bảng giá Thứ & Lịch trống</a></li>
-            </ul>
-
-            @if (role == UserRole.Customer)
-            {
-                <div class="sidebar-section-title">Khách hàng</div>
+            <nav>
+                <div class="sidebar-section-title">Khám phá</div>
                 <ul class="sidebar-nav">
-                    <li><a class="sidebar-link @IsActive("Customer", "BookPitch")" asp-controller="Customer" asp-action="BookPitch"><span>🏟️</span> Đặt sân theo giờ/phút</a></li>
-                    <li><a class="sidebar-link @IsActive("Customer", "RecurringBookings")" asp-controller="Customer" asp-action="RecurringBookings"><span>🔁</span> Đặt sân định kỳ</a></li>
-                    <li><a class="sidebar-link @IsActive("Customer", "MyBookings")" asp-controller="Customer" asp-action="MyBookings"><span>🧾</span> Đơn đặt & Đánh giá</a></li>
-                    <li>
-                        <a class="sidebar-link @IsActive("Customer", "Notifications")" asp-controller="Customer" asp-action="Notifications">
-                            <span>🔔</span> Thông báo
-                            @if (unreadCount > 0)
-                            {
-                                <span class="badge bg-danger ms-auto">@unreadCount</span>
-                            }
-                        </a>
-                    </li>
-                    <li><a class="sidebar-link @IsActive("Customer", "Profile")" asp-controller="Customer" asp-action="Profile"><span>👤</span> Thông tin cá nhân</a></li>
+                    @{ NavLink("Home", "Index", "search", "Tìm sân bóng"); }
+                    @{ NavLink("Home", "PricingAndSchedule", "calendar", "Bảng giá & Lịch trống"); }
                 </ul>
-            }
 
-            @if (role == UserRole.Staff || role == UserRole.Manager)
-            {
-                <div class="sidebar-section-title">Nhân viên vận hành</div>
-                <ul class="sidebar-nav">
-                    <li><a class="sidebar-link @IsActive("Staff", "PendingBookings")" asp-controller="Staff" asp-action="PendingBookings"><span>📥</span> Tiếp nhận & Xác nhận đơn</a></li>
-                    <li><a class="sidebar-link @IsActive("Staff", "WalkInBooking")" asp-controller="Staff" asp-action="WalkInBooking"><span>📞</span> Đặt sân cho khách</a></li>
-                    <li><a class="sidebar-link @IsActive("Staff", "FieldSchedule")" asp-controller="Staff" asp-action="FieldSchedule"><span>🗓️</span> Lịch sử dụng sân</a></li>
-                    <li><a class="sidebar-link @IsActive("Staff", "PitchStatuses")" asp-controller="Staff" asp-action="PitchStatuses"><span>🚦</span> Trạng thái sân bóng</a></li>
-                    <li><a class="sidebar-link @IsActive("Staff", "ExtraServices")" asp-controller="Staff" asp-action="ExtraServices"><span>🥤</span> Dịch vụ & Xuất kho</a></li>
-                    <li><a class="sidebar-link @IsActive("Staff", "Invoices")" asp-controller="Staff" asp-action="Invoices"><span>💵</span> Hóa đơn, Thu & Hoàn tiền</a></li>
-                    <li><a class="sidebar-link @IsActive("Staff", "MyShifts")" asp-controller="Staff" asp-action="MyShifts"><span>🕒</span> Ca làm & Phản hồi ĐG</a></li>
-                </ul>
-            }
+                @if (role == UserRole.Customer)
+                {
+                    <div class="sidebar-section-title">Khách hàng</div>
+                    <ul class="sidebar-nav">
+                        @{ NavLink("Customer", "BookPitch", "pitch", "Đặt sân"); }
+                        @{ NavLink("Customer", "RecurringBookings", "repeat", "Đặt sân định kỳ"); }
+                        @{ NavLink("Customer", "MyBookings", "receipt", "Đơn đặt & Đánh giá"); }
+                        @{ NavLink("Customer", "Notifications", "bell", "Thông báo", unreadCount); }
+                        @{ NavLink("Customer", "Profile", "user", "Thông tin cá nhân"); }
+                    </ul>
+                }
 
-            @if (role == UserRole.Manager)
-            {
-                <div class="sidebar-section-title">Quản lý</div>
-                <ul class="sidebar-nav">
-                    <li><a class="sidebar-link @IsActive("Manager", "RevenueReport")" asp-controller="Manager" asp-action="RevenueReport"><span>📊</span> Báo cáo Doanh thu & Thu/Chi</a></li>
-                    <li><a class="sidebar-link @IsActive("Manager", "AllBookings")" asp-controller="Manager" asp-action="AllBookings"><span>📋</span> Quản lý đơn đặt sân</a></li>
-                    <li><a class="sidebar-link @IsActive("Manager", "Pitches")" asp-controller="Manager" asp-action="Pitches"><span>🏟️</span> Quản lý sân bóng</a></li>
-                    <li><a class="sidebar-link @IsActive("Manager", "TimeSlotPrices")" asp-controller="Manager" asp-action="TimeSlotPrices"><span>⏰</span> Khung giờ & Bảng giá theo sân</a></li>
-                    <li><a class="sidebar-link @IsActive("Manager", "Services")" asp-controller="Manager" asp-action="Services"><span>🧃</span> Quản lý dịch vụ</a></li>
-                    <li><a class="sidebar-link @IsActive("Manager", "Inventory")" asp-controller="Manager" asp-action="Inventory"><span>📦</span> Nhập / Xuất kho</a></li>
-                    <li><a class="sidebar-link @IsActive("Manager", "Promotions")" asp-controller="Manager" asp-action="Promotions"><span>🎁</span> Quản lý khuyến mãi</a></li>
-                    <li><a class="sidebar-link @IsActive("Manager", "ThuChi")" asp-controller="Manager" asp-action="ThuChi"><span>📒</span> Phiếu Thu / Chi khác</a></li>
-                    <li><a class="sidebar-link @IsActive("Manager", "StaffList")" asp-controller="Manager" asp-action="StaffList"><span>🧑‍💼</span> Quản lý nhân viên</a></li>
-                    <li><a class="sidebar-link @IsActive("Manager", "Shifts")" asp-controller="Manager" asp-action="Shifts"><span>📆</span> Ca làm & Phân ca</a></li>
-                </ul>
-            }
+                @if (role == UserRole.Staff || role == UserRole.Manager)
+                {
+                    <div class="sidebar-section-title">Vận hành</div>
+                    <ul class="sidebar-nav">
+                        @{ NavLink("Staff", "PendingBookings", "inbox", "Tiếp nhận & Xác nhận đơn"); }
+                        @{ NavLink("Staff", "WalkInBooking", "phone", "Đặt sân cho khách"); }
+                        @{ NavLink("Staff", "FieldSchedule", "calendar-check", "Lịch sử dụng sân"); }
+                        @{ NavLink("Staff", "PitchStatuses", "activity", "Trạng thái sân"); }
+                        @{ NavLink("Staff", "ExtraServices", "cup", "Dịch vụ & Xuất kho"); }
+                        @{ NavLink("Staff", "Invoices", "banknote", "Hóa đơn & Thanh toán"); }
+                        @{ NavLink("Staff", "MyShifts", "clock", "Ca làm & Đánh giá"); }
+                    </ul>
+                }
 
-            @if (role == UserRole.Admin)
-            {
-                <div class="sidebar-section-title">Quản trị viên (Admin)</div>
-                <ul class="sidebar-nav">
-                    <li><a class="sidebar-link @IsActive("Admin", "Accounts")" asp-controller="Admin" asp-action="Accounts"><span>🔐</span> Tài khoản (NguoiDung)</a></li>
-                    <li><a class="sidebar-link @IsActive("Admin", "Roles")" asp-controller="Admin" asp-action="Roles"><span>🎭</span> Vai trò (VaiTro)</a></li>
-                    <li><a class="sidebar-link @IsActive("Admin", "Permissions")" asp-controller="Admin" asp-action="Permissions"><span>🛡️</span> Phân quyền (VaiTro_Quyen)</a></li>
-                    <li><a class="sidebar-link @IsActive("Admin", "SystemConfig")" asp-controller="Admin" asp-action="SystemConfig"><span>⚙️</span> Cấu hình (CauHinh)</a></li>
-                    <li><a class="sidebar-link @IsActive("Admin", "AuditLogs")" asp-controller="Admin" asp-action="AuditLogs"><span>📜</span> Nhật ký (NhatKy)</a></li>
-                    <li><a class="sidebar-link @IsActive("Admin", "BackupRestore")" asp-controller="Admin" asp-action="BackupRestore"><span>💾</span> Sao lưu & Phục hồi</a></li>
-                </ul>
-            }
+                @if (role == UserRole.Manager)
+                {
+                    <div class="sidebar-section-title">Quản lý</div>
+                    <ul class="sidebar-nav">
+                        @{ NavLink("Manager", "RevenueReport", "chart", "Doanh thu & Thu/Chi"); }
+                        @{ NavLink("Manager", "AllBookings", "clipboard", "Đơn đặt sân"); }
+                        @{ NavLink("Manager", "Pitches", "pitch", "Sân bóng"); }
+                        @{ NavLink("Manager", "TimeSlotPrices", "tag", "Khung giờ & Bảng giá"); }
+                        @{ NavLink("Manager", "Services", "cup", "Dịch vụ"); }
+                        @{ NavLink("Manager", "Inventory", "package", "Nhập / Xuất kho"); }
+                        @{ NavLink("Manager", "Promotions", "gift", "Khuyến mãi"); }
+                        @{ NavLink("Manager", "ThuChi", "book", "Phiếu Thu / Chi"); }
+                        @{ NavLink("Manager", "StaffList", "users", "Nhân viên"); }
+                        @{ NavLink("Manager", "Shifts", "briefcase", "Ca làm & Phân ca"); }
+                    </ul>
+                }
+
+                @if (role == UserRole.Admin)
+                {
+                    <div class="sidebar-section-title">Quản trị hệ thống</div>
+                    <ul class="sidebar-nav">
+                        @{ NavLink("Admin", "Accounts", "users", "Tài khoản"); }
+                        @{ NavLink("Admin", "Roles", "key", "Vai trò"); }
+                        @{ NavLink("Admin", "Permissions", "shield", "Phân quyền"); }
+                        @{ NavLink("Admin", "SystemConfig", "settings", "Cấu hình"); }
+                        @{ NavLink("Admin", "AuditLogs", "file-text", "Nhật ký hệ thống"); }
+                        @{ NavLink("Admin", "BackupRestore", "database", "Sao lưu & Phục hồi"); }
+                    </ul>
+                }
+            </nav>
 
             <div class="sidebar-footer">
-                <div class="fw-semibold text-white mb-1">@UserContext.DisplayName</div>
-                @if (currentUser != null)
-                {
-                    <div class="small mb-1" style="font-size: 0.72rem;">@currentUser.Email</div>
-                }
-                <span class="badge @role.ToBadgeClass()">@role.ToVietnamese()</span>
+                <div class="avatar" aria-hidden="true">@initial</div>
+                <div class="min-w-0" style="min-width:0">
+                    <div class="fw-semibold text-white text-truncate">@displayName</div>
+                    @if (currentUser != null)
+                    {
+                        <div class="text-truncate" style="font-size: 0.72rem;">@currentUser.Email</div>
+                    }
+                    else
+                    {
+                        <div style="font-size: 0.72rem;">@role.ToVietnamese()</div>
+                    }
+                </div>
             </div>
         </aside>
+        <div class="sidebar-backdrop" onclick="document.getElementById('appSidebar').classList.remove('mobile-open')"></div>
 
         <div class="app-main">
             <header class="app-topbar">
-                <div class="d-flex align-items-center gap-2">
-                    <button type="button" class="btn btn-sm btn-outline-secondary d-lg-none" onclick="document.getElementById('appSidebar').classList.toggle('mobile-open')">☰</button>
+                <div class="d-flex align-items-center gap-3">
+                    <button type="button" class="icon-btn d-lg-none" aria-label="Mở menu" aria-controls="appSidebar"
+                            onclick="document.getElementById('appSidebar').classList.toggle('mobile-open')">
+                        <svg class="ic ic-lg" aria-hidden="true"><use href="#i-menu" /></svg>
+                    </button>
                     <div>
-                        <span class="fw-bold text-dark">@ViewData["Title"]</span>
-                        <span class="d-none d-md-inline text-muted small ms-2">| @siteName (@openTime - @closeTime)</span>
+                        <div class="topbar-title">@ViewData["Title"]</div>
+                        <div class="topbar-meta d-none d-md-inline-flex"><span class="open-dot" aria-hidden="true"></span>Mở cửa @openTime – @closeTime hằng ngày</div>
                     </div>
                 </div>
 
                 <div class="d-flex flex-wrap align-items-center gap-2">
-                    <span class="badge @role.ToBadgeClass()">@role.ToVietnamese()</span>
                     @if (role == UserRole.Guest)
                     {
-                        <a asp-controller="Account" asp-action="Register" class="btn btn-sm btn-outline-success">Đăng ký</a>
-                        <a asp-controller="Account" asp-action="Login" class="btn btn-sm btn-gp">Đăng nhập</a>
+                        <a asp-controller="Account" asp-action="Register" class="btn btn-sm btn-outline-secondary">Đăng ký</a>
+                        <a asp-controller="Account" asp-action="Login" class="btn btn-sm btn-gp">
+                            <svg class="ic" aria-hidden="true"><use href="#i-login" /></svg>Đăng nhập
+                        </a>
                     }
                     else
                     {
-                        <span class="small text-muted d-none d-sm-inline">@UserContext.DisplayName</span>
+                        <span class="badge @role.ToBadgeClass() d-none d-sm-inline-block">@role.ToVietnamese()</span>
                         <form asp-controller="Account" asp-action="Logout" method="post" class="d-inline">
-                            <button type="submit" class="btn btn-sm btn-outline-danger">Đăng xuất</button>
+                            <button type="submit" class="btn btn-sm btn-outline-secondary">
+                                <svg class="ic" aria-hidden="true"><use href="#i-logout" /></svg>Đăng xuất
+                            </button>
                         </form>
                     }
                 </div>
             </header>
 
-            <main class="app-content">
+            <main class="app-content" id="main">
                 @if (TempData["Success"] != null)
                 {
                     <div class="alert alert-success alert-dismissible fade show" role="alert">
-                        ✅ @TempData["Success"]
-                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        <svg class="ic" aria-hidden="true"><use href="#i-check-circle" /></svg>
+                        <div>@TempData["Success"]</div>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
                     </div>
                 }
                 @if (TempData["Error"] != null)
                 {
                     <div class="alert alert-danger alert-dismissible fade show" role="alert">
-                        ⚠️ @TempData["Error"]
-                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        <svg class="ic" aria-hidden="true"><use href="#i-alert" /></svg>
+                        <div>@TempData["Error"]</div>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
                     </div>
                 }
 

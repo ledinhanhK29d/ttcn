@@ -1,35 +1,53 @@
 @model PricingScheduleViewModel
 @inject UserContextService UserContext
 @{
-    ViewData["Title"] = "Bảng giá Thứ & Lịch sân trống";
+    ViewData["Title"] = "Bảng giá & Lịch sân trống";
     var dateIso = Model.SelectedDate.ToString("yyyy-MM-dd");
     var role = UserContext.CurrentRole;
+    string GetBannerClass(int loaiId) => loaiId switch
+    {
+        1 => "banner-5",
+        2 => "banner-7",
+        _ => "banner-11"
+    };
 }
 
 <div class="card-clean p-4 mb-4">
-    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3">
         <div>
-            <h4 class="fw-bold mb-1">Lịch sân trống ngày @Model.SelectedDate.ToString("dd/MM/yyyy") (@SqlLabelExtensions.ThuTrongTuanLabel(Model.ThuTrongTuan))</h4>
-            <p class="text-muted small mb-0">Chọn khung giờ trống trên từng thẻ sân để xem giá tiền và nhấn nút đặt cọc.</p>
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                <h4 class="fw-bold mb-0">Lịch sân trống ngày @Model.SelectedDate.ToString("dd/MM/yyyy")</h4>
+                <span class="badge badge-soft-success">@SqlLabelExtensions.ThuTrongTuanLabel(Model.ThuTrongTuan)</span>
+            </div>
+            <p class="text-muted small mb-0">Chọn khung giờ trống trên từng thẻ sân để xem chi phí tạm tính và đặt cọc nhanh.</p>
         </div>
         <form method="get" asp-action="PricingAndSchedule" class="d-flex flex-wrap gap-2 align-items-center">
-            <input type="date" name="date" value="@dateIso" class="form-control form-control-sm" style="width: auto;" />
-            <select name="loaiSanId" class="form-select form-select-sm" style="width: auto;">
+            <label for="schedDate" class="visually-hidden">Chọn ngày xem lịch</label>
+            <input id="schedDate" type="date" name="date" value="@dateIso" class="form-control form-control-sm" style="width: auto;" />
+            <label for="schedType" class="visually-hidden">Lọc loại sân</label>
+            <select id="schedType" name="loaiSanId" class="form-select form-select-sm" style="width: auto;">
                 <option value="">Tất cả loại sân</option>
                 @foreach (var l in Model.LoaiSans)
                 {
                     <option value="@l.LoaiSanID" selected="@(Model.FilterLoaiSanID == l.LoaiSanID)">@l.TenLoai</option>
                 }
             </select>
-            <button type="submit" class="btn btn-sm btn-gp">Xem lịch</button>
+            <button type="submit" class="btn btn-sm btn-gp">
+                <svg class="ic" aria-hidden="true"><use href="#i-calendar" /></svg>
+                <span>Xem lịch</span>
+            </button>
+            <a href="#bang-gia" class="btn btn-sm btn-outline-secondary">
+                <svg class="ic" aria-hidden="true"><use href="#i-tag" /></svg>
+                <span>Bảng giá niêm yết</span>
+            </a>
         </form>
     </div>
 
-    <div class="d-flex flex-wrap gap-3 small">
-        <span><span class="badge badge-soft-success">Trống</span> Bấm để chọn giờ</span>
-        <span><span class="badge bg-success">Đang chọn</span> Hiển thị giá & đặt cọc</span>
-        <span><span class="badge badge-soft-primary">Đã đặt</span> Đã có lịch</span>
-        <span><span class="badge badge-soft-danger">Bảo trì</span> Không khả dụng</span>
+    <div class="legend pt-2 border-top">
+        <span class="legend-item"><span class="legend-swatch legend-free" aria-hidden="true"></span><strong>Trống</strong> – bấm để chọn giờ</span>
+        <span class="legend-item"><span class="legend-swatch legend-sel" aria-hidden="true"></span><strong>Đang chọn</strong> – sẵn sàng đặt cọc</span>
+        <span class="legend-item"><span class="legend-swatch legend-booked" aria-hidden="true"></span><strong>Đã đặt</strong> – đã có khách</span>
+        <span class="legend-item"><span class="legend-swatch legend-maint" aria-hidden="true"></span><strong>Bảo trì</strong> – tạm ngưng</span>
     </div>
 </div>
 
@@ -38,21 +56,26 @@
     @foreach (var san in Model.Sans)
     {
         var loai = Model.LoaiSans.FirstOrDefault(l => l.LoaiSanID == san.LoaiSanID);
+        var sanCells = Model.Cells.Where(c => c.SanID == san.SanID).ToList();
+        var hasSelectableSlot = san.TrangThai == TrangThaiSan.HoatDong && sanCells.Any(c => !c.IsMaintenance && !c.IsBooked && c.DonGiaGio.HasValue);
         <div class="col-12 col-xl-6">
             <div class="card-clean h-100 d-flex flex-column pitch-schedule-card" data-san-id="@san.SanID" data-date="@dateIso">
                 <div class="p-3 border-bottom d-flex justify-content-between align-items-start gap-2">
                     <div>
-                        <div class="d-flex align-items-center gap-2 mb-1">
+                        <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
                             <h5 class="fw-bold mb-0">@san.TenSan</h5>
                             <span class="badge badge-soft-info">@loai?.TenLoai (@loai?.SoNguoi người/đội)</span>
                         </div>
-                        <div class="small text-muted">📍 @san.DiaChi @(string.IsNullOrWhiteSpace(san.MoTa) ? "" : $"• {san.MoTa}")</div>
+                        <div class="meta-row">
+                            <svg class="ic" aria-hidden="true"><use href="#i-map-pin" /></svg>
+                            <span>@san.DiaChi @(string.IsNullOrWhiteSpace(san.MoTa) ? "" : $"• {san.MoTa}")</span>
+                        </div>
                     </div>
                     <span class="badge @SqlLabelExtensions.SanStatusBadge(san.TrangThai)">@SqlLabelExtensions.SanStatusLabel(san.TrangThai)</span>
                 </div>
 
                 <div class="p-3 flex-grow-1">
-                    <div class="small fw-semibold text-muted mb-2">Khung giờ trong ngày:</div>
+                    <div class="small fw-semibold text-muted mb-2">Khung giờ trong ngày (@Model.SelectedDate.ToString("dd/MM"))</div>
                     <div class="slot-grid">
                         @for (var i = 0; i < Model.Times.Length - 1; i++)
                         {
@@ -60,27 +83,27 @@
                             var endTs = Model.Times[i + 1];
                             var start = startTs.ToString(@"hh\:mm");
                             var end = endTs.ToString(@"hh\:mm");
-                            var cell = Model.Cells.First(c => c.SanID == san.SanID && c.Start == startTs);
+                            var cell = sanCells.First(c => c.Start == startTs);
 
                             if (cell.IsMaintenance)
                             {
                                 <button type="button" class="slot-chip slot-maint" disabled>
                                     <div>@start – @end</div>
-                                    <div style="font-size: 0.68rem;">Bảo trì</div>
+                                    <div>Bảo trì</div>
                                 </button>
                             }
                             else if (cell.IsBooked)
                             {
                                 <button type="button" class="slot-chip slot-booked" disabled>
                                     <div>@start – @end</div>
-                                    <div style="font-size: 0.68rem;">Đã đặt #@cell.DatSanID</div>
+                                    <div>Đã đặt</div>
                                 </button>
                             }
                             else if (cell.DonGiaGio is null)
                             {
                                 <button type="button" class="slot-chip slot-muted" disabled>
                                     <div>@start – @end</div>
-                                    <div style="font-size: 0.68rem;">Chưa có giá</div>
+                                    <div>Chưa có giá</div>
                                 </button>
                             }
                             else
@@ -94,65 +117,83 @@
                                         data-rate="@cell.DonGiaGio.Value"
                                         data-cost="@slotCost">
                                     <div>@start – @end</div>
-                                    <div style="font-size: 0.68rem;">Trống</div>
+                                    <div>@(Math.Round(slotCost / 1000m, 0))k</div>
                                 </button>
                             }
                         }
                     </div>
                 </div>
 
-                <!-- Thanh dưới thẻ: Giá tiền 1 bên - Nút đặt cọc 1 bên -->
                 <div class="pitch-slot-footer">
-                    <div class="js-price-box">
-                        <div class="small text-muted">Chưa chọn khung giờ</div>
-                        <div class="fw-bold text-secondary">— đ</div>
-                    </div>
-                    <div>
-                        @if (role == UserRole.Customer)
-                        {
-                            <a href="#" class="btn btn-secondary btn-sm disabled fw-semibold px-3 js-deposit-btn"
-                               data-base-url="@Url.Action("BookPitch", "Customer")"
-                               data-label="Đặt cọc">
-                                Đặt cọc
-                            </a>
-                        }
-                        else if (role is UserRole.Staff or UserRole.Manager)
-                        {
-                            <a href="#" class="btn btn-secondary btn-sm disabled fw-semibold px-3 js-deposit-btn"
-                               data-base-url="@Url.Action("WalkInBooking", "Staff")"
-                               data-no-query="true"
-                               data-label="Đặt cho khách">
-                                Đặt cho khách
-                            </a>
-                        }
-                        else
-                        {
-                            <a href="#" class="btn btn-secondary btn-sm disabled fw-semibold px-3 js-deposit-btn"
-                               data-base-url="@Url.Action("Login", "Account")"
-                               data-no-query="true"
-                               data-label="Đăng nhập để đặt cọc">
-                                Đặt cọc
-                            </a>
-                        }
-                    </div>
+                    @if (!hasSelectableSlot)
+                    {
+                        <div class="small text-muted d-flex align-items-center gap-2">
+                            <svg class="ic text-warning" aria-hidden="true"><use href="#i-wrench" /></svg>
+                            <span>@(san.TrangThai != TrangThaiSan.HoatDong ? "Sân đang tạm ngưng phục vụ để bảo trì." : "Không còn khung giờ trống trong ngày này.")</span>
+                        </div>
+                        <a asp-action="PitchDetails" asp-route-id="@san.SanID" class="btn btn-sm btn-outline-secondary">Xem chi tiết</a>
+                    }
+                    else
+                    {
+                        <div class="js-price-box">
+                            <div class="small text-muted">Chọn một khung giờ trống để tính phí</div>
+                            <div class="fw-bold text-muted">— đ</div>
+                        </div>
+                        <div>
+                            @if (role == UserRole.Customer)
+                            {
+                                <a href="#" class="btn btn-secondary btn-sm disabled fw-semibold px-3 js-deposit-btn"
+                                   data-base-url="@Url.Action("BookPitch", "Customer")"
+                                   data-label="Đặt cọc ngay">
+                                    Đặt cọc
+                                </a>
+                            }
+                            else if (role is UserRole.Staff or UserRole.Manager)
+                            {
+                                <a href="#" class="btn btn-secondary btn-sm disabled fw-semibold px-3 js-deposit-btn"
+                                   data-base-url="@Url.Action("WalkInBooking", "Staff")"
+                                   data-no-query="true"
+                                   data-label="Đặt cho khách">
+                                    Đặt cho khách
+                                </a>
+                            }
+                            else
+                            {
+                                <a href="#" class="btn btn-secondary btn-sm disabled fw-semibold px-3 js-deposit-btn"
+                                   data-base-url="@Url.Action("Login", "Account")"
+                                   data-no-query="true"
+                                   data-label="Đăng nhập để đặt cọc">
+                                    Đặt cọc
+                                </a>
+                            }
+                        </div>
+                    }
                 </div>
             </div>
         </div>
     }
 </div>
 
-<!-- Bảng giá theo loại sân & Thứ (BangGia) -->
-<div class="card-clean p-4">
-    <h5 class="fw-bold mb-3">Giá mặc định theo loại sân</h5>
-    <div class="row g-3">
+<!-- Bảng giá theo loại sân & Thứ -->
+<section id="bang-gia" class="card-clean p-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+            <h5 class="fw-bold mb-1">Bảng giá niêm yết theo loại sân</h5>
+            <p class="text-muted small mb-0">Đơn giá tính theo giờ (VNĐ/giờ), phân biệt ngày thường (T2 – T6) và cuối tuần (T7 – CN).</p>
+        </div>
+    </div>
+    <div class="price-grid">
         @foreach (var l in Model.LoaiSans)
         {
-            <div class="col-lg-4">
-                <div class="border rounded-3 p-3 h-100">
-                    <h6 class="fw-bold text-success mb-2">@l.TenLoai (@l.SoNguoi người/đội)</h6>
+            <div class="price-card">
+                <div class="price-card-head @GetBannerClass(l.LoaiSanID)">
+                    <span>@l.TenLoai</span>
+                    <span class="badge bg-dark bg-opacity-25">@l.SoNguoi người/đội</span>
+                </div>
+                <div class="p-2">
                     <table class="table table-sm mb-0 small">
                         <thead>
-                            <tr><th>Khung giờ</th><th class="text-end">T2 - T6</th><th class="text-end">T7 - CN</th></tr>
+                            <tr><th>Khung giờ</th><th class="text-end text-nowrap">T2 – T6</th><th class="text-end text-nowrap">T7 – CN</th></tr>
                         </thead>
                         <tbody>
                             @foreach (var kg in Model.KhungGios)
@@ -160,9 +201,12 @@
                                 var weekday = Model.BangGias.FirstOrDefault(b => b.LoaiSanID == l.LoaiSanID && b.KhungGioID == kg.KhungGioID && b.ThuTrongTuan == 2)?.DonGiaGio ?? 0;
                                 var weekend = Model.BangGias.FirstOrDefault(b => b.LoaiSanID == l.LoaiSanID && b.KhungGioID == kg.KhungGioID && b.ThuTrongTuan == 7)?.DonGiaGio ?? 0;
                                 <tr>
-                                    <td>@kg.TenKhungGio <div class="text-muted" style="font-size:0.7rem;">@kg.TimeRange</div></td>
-                                    <td class="text-end fw-semibold">@weekday.ToString("N0") đ</td>
-                                    <td class="text-end fw-semibold text-warning">@weekend.ToString("N0") đ</td>
+                                    <td>
+                                        <div class="fw-semibold text-nowrap">@kg.TenKhungGio</div>
+                                        <div class="text-muted text-nowrap" style="font-size:0.72rem;">@kg.TimeRange</div>
+                                    </td>
+                                    <td class="text-end fw-semibold text-success text-nowrap">@weekday.ToString("N0") đ</td>
+                                    <td class="text-end fw-bold price-weekend text-nowrap">@weekend.ToString("N0") đ</td>
                                 </tr>
                             }
                         </tbody>
@@ -171,7 +215,7 @@
             </div>
         }
     </div>
-</div>
+</section>
 
 @section Scripts {
 <script>
@@ -182,6 +226,7 @@
             const priceBox = card.querySelector('.js-price-box');
             const depositBtn = card.querySelector('.js-deposit-btn');
             const slotButtons = card.querySelectorAll('.js-slot-btn');
+            if (!priceBox || !depositBtn) return;
 
             slotButtons.forEach(btn => {
                 btn.addEventListener('click', function () {
