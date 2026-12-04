@@ -1,63 +1,106 @@
 @model RegisterViewModel
 @{
-    ViewData["Title"] = "Đăng ký tài khoản khách hàng";
+    Layout = "_AuthLayout";
+    ViewData["Title"] = "Đăng ký";
+    ViewData["AuthTab"] = "register";
+    ViewData["AuthKicker"] = "TẠO TÀI KHOẢN MỚI";
+    ViewData["AuthHeading"] = "Tham gia sân cỏ!";
+    ViewData["AuthSubtitle"] = "Đăng ký tài khoản khách hàng để đặt sân nhanh chóng.";
 }
 
-<div class="row justify-content-center py-4">
-    <div class="col-lg-6">
-        <div class="card-clean p-4">
-            <h4 class="fw-bold mb-1">Đăng ký tài khoản GreenPitch</h4>
-            <p class="text-muted small mb-4">Tạo tài khoản Khách hàng để đặt sân trực tuyến, theo dõi lịch sử và tích điểm ưu đãi.</p>
+@if (!string.IsNullOrEmpty(Model.ErrorMessage))
+{
+    <div class="alert alert-danger py-2 small rounded-3">@Model.ErrorMessage</div>
+}
 
-            @if (!string.IsNullOrEmpty(Model.ErrorMessage))
-            {
-                <div class="alert alert-danger py-2">@Model.ErrorMessage</div>
-            }
+<form asp-action="Register" method="post">
+    <div class="mb-3">
+        <label asp-for="HoTen" class="form-label small fw-semibold text-dark">Họ và tên</label>
+        <div class="auth-input-group">
+            <span class="auth-input-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                    <circle cx="12" cy="7" r="4" />
+                </svg>
+            </span>
+            <input asp-for="HoTen" placeholder="Nguyễn Văn A" />
+        </div>
+        <span asp-validation-for="HoTen" class="text-danger small"></span>
+    </div>
 
-            <form asp-action="Register" method="post">
-                <div class="row g-3">
-                    <div class="col-md-6">
-                        <label asp-for="Username" class="form-label fw-semibold">Tên đăng nhập</label>
-                        <input asp-for="Username" class="form-control" placeholder="VD: minhtuan99" />
-                        <span asp-validation-for="Username" class="text-danger small"></span>
-                    </div>
-                    <div class="col-md-6">
-                        <label asp-for="FullName" class="form-label fw-semibold">Họ và tên</label>
-                        <input asp-for="FullName" class="form-control" placeholder="VD: Nguyễn Văn A" />
-                        <span asp-validation-for="FullName" class="text-danger small"></span>
-                    </div>
-                    <div class="col-md-6">
-                        <label asp-for="Phone" class="form-label fw-semibold">Số điện thoại</label>
-                        <input asp-for="Phone" class="form-control" placeholder="09xx xxx xxx" />
-                        <span asp-validation-for="Phone" class="text-danger small"></span>
-                    </div>
-                    <div class="col-md-6">
-                        <label asp-for="Email" class="form-label fw-semibold">Email</label>
-                        <input asp-for="Email" type="email" class="form-control" placeholder="email@example.com" />
-                        <span asp-validation-for="Email" class="text-danger small"></span>
-                    </div>
-                    <div class="col-md-6">
-                        <label asp-for="Password" class="form-label fw-semibold">Mật khẩu</label>
-                        <input asp-for="Password" type="password" class="form-control" placeholder="Tối thiểu 3 ký tự" />
-                        <span asp-validation-for="Password" class="text-danger small"></span>
-                    </div>
-                    <div class="col-md-6">
-                        <label asp-for="ConfirmPassword" class="form-label fw-semibold">Xác nhận mật khẩu</label>
-                        <input asp-for="ConfirmPassword" type="password" class="form-control" placeholder="Nhập lại mật khẩu" />
-                        <span asp-validation-for="ConfirmPassword" class="text-danger small"></span>
-                    </div>
-                </div>
-
-                <button type="submit" class="btn btn-gp w-100 fw-semibold py-2 mt-4">Đăng ký tài khoản</button>
-            </form>
-
-            <div class="text-center mt-3 small">
-                Đã có tài khoản?
-                <a asp-action="Login" class="fw-semibold text-success text-decoration-none">Đăng nhập ngay</a>
+    <div class="row g-2 mb-3">
+        <div class="col-md-7">
+            <label asp-for="Email" class="form-label small fw-semibold text-dark">Email</label>
+            <div class="auth-input-group">
+                <span class="auth-input-icon">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="2" y="4" width="20" height="16" rx="2" />
+                        <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+                    </svg>
+                </span>
+                <input asp-for="Email" type="email" placeholder="email@example.com" />
             </div>
+            <span asp-validation-for="Email" class="text-danger small"></span>
+        </div>
+        <div class="col-md-5">
+            <label asp-for="SoDienThoai" class="form-label small fw-semibold text-dark">Số điện thoại</label>
+            <div class="auth-input-group">
+                <span class="auth-input-icon">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z" />
+                    </svg>
+                </span>
+                <input asp-for="SoDienThoai" placeholder="09xx xxx xxx" />
+            </div>
+            <span asp-validation-for="SoDienThoai" class="text-danger small"></span>
         </div>
     </div>
-</div>
+
+    <div class="mb-3">
+        <label asp-for="Password" class="form-label small fw-semibold text-dark">Mật khẩu</label>
+        <div class="auth-input-group">
+            <span class="auth-input-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                </svg>
+            </span>
+            <input asp-for="Password" id="regPassword" type="password" placeholder="Tối thiểu 4 ký tự" />
+            <button type="button" class="auth-eye-btn" onclick="togglePasswordInput('regPassword', this)" aria-label="Hiện/ẩn mật khẩu">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                    <circle cx="12" cy="12" r="3" />
+                </svg>
+            </button>
+        </div>
+        <span asp-validation-for="Password" class="text-danger small"></span>
+    </div>
+
+    <div class="mb-4">
+        <label asp-for="ConfirmPassword" class="form-label small fw-semibold text-dark">Xác nhận mật khẩu</label>
+        <div class="auth-input-group">
+            <span class="auth-input-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                </svg>
+            </span>
+            <input asp-for="ConfirmPassword" id="regConfirmPassword" type="password" placeholder="Nhập lại mật khẩu" />
+            <button type="button" class="auth-eye-btn" onclick="togglePasswordInput('regConfirmPassword', this)" aria-label="Hiện/ẩn mật khẩu">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                    <circle cx="12" cy="12" r="3" />
+                </svg>
+            </button>
+        </div>
+        <span asp-validation-for="ConfirmPassword" class="text-danger small"></span>
+    </div>
+
+    <button type="submit" class="btn btn-lime w-100">
+        <span>Đăng ký tài khoản</span>
+        <span>→</span>
+    </button>
+</form>
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />

@@ -1,57 +1,51 @@
-@model SystemConfig
+@model List<CauHinh>
 @{
-    ViewData["Title"] = "Quản lý cấu hình hệ thống";
+    ViewData["Title"] = "Cấu hình hệ thống (CauHinh)";
+    var users = ViewBag.Users as Dictionary<int, string> ?? new();
 }
 
-<div class="row justify-content-center">
+<div class="row g-4">
+    <div class="col-lg-4">
+        <div class="card-clean p-4">
+            <h5 class="fw-bold mb-3">Thêm / Cập nhật khóa cấu hình</h5>
+            <form asp-action="SaveCauHinh" method="post">
+                <div class="mb-2"><label class="form-label small fw-semibold">Mã cấu hình (MaCauHinh)</label><input name="maCauHinh" class="form-control text-uppercase" placeholder="VD: TY_LE_COC" required /></div>
+                <div class="mb-3"><label class="form-label small fw-semibold">Giá trị (GiaTri)</label><input name="giaTri" class="form-control" placeholder="VD: 30%" required /></div>
+                <button type="submit" class="btn btn-gp w-100 fw-semibold">Lưu cấu hình</button>
+            </form>
+        </div>
+    </div>
+
     <div class="col-lg-8">
         <div class="card-clean p-4">
-            <h5 class="fw-bold mb-1">Cấu hình chung hệ thống</h5>
-            <p class="text-muted small mb-4">Thiết lập thông tin cụm sân, giờ mở cửa, tỷ lệ đặt cọc và thông báo trang chủ</p>
-
-            <form asp-action="SystemConfig" method="post">
-                <div class="row g-3">
-                    <div class="col-12">
-                        <label class="form-label fw-semibold">Tên hệ thống / Cụm sân</label>
-                        <input asp-for="SystemName" class="form-control" required />
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label fw-semibold">Hotline hỗ trợ</label>
-                        <input asp-for="Hotline" class="form-control" required />
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label fw-semibold">Địa chỉ cụm sân</label>
-                        <input asp-for="Address" class="form-control" required />
-                    </div>
-                    <div class="col-md-3">
-                        <label class="form-label fw-semibold">Giờ mở cửa</label>
-                        <input asp-for="OpenTime" class="form-control" required />
-                    </div>
-                    <div class="col-md-3">
-                        <label class="form-label fw-semibold">Giờ đóng cửa</label>
-                        <input asp-for="CloseTime" class="form-control" required />
-                    </div>
-                    <div class="col-md-3">
-                        <label class="form-label fw-semibold">Tỷ lệ cọc mặc định (%)</label>
-                        <input asp-for="DefaultDepositPercent" type="number" min="0" max="100" class="form-control" required />
-                    </div>
-                    <div class="col-md-3">
-                        <label class="form-label fw-semibold">Hủy trước (giờ)</label>
-                        <input asp-for="CancelBeforeHours" type="number" min="1" max="72" class="form-control" required />
-                    </div>
-                    <div class="col-md-4">
-                        <label class="form-label fw-semibold">Lưu bản sao lưu (ngày)</label>
-                        <input asp-for="BackupRetentionDays" type="number" min="7" max="365" class="form-control" required />
-                    </div>
-                    <div class="col-md-8">
-                        <label class="form-label fw-semibold">Banner thông báo toàn hệ thống</label>
-                        <input asp-for="BannerNotice" class="form-control" />
-                    </div>
-                </div>
-                <div class="mt-4">
-                    <button type="submit" class="btn btn-gp fw-semibold px-4">Lưu cấu hình hệ thống</button>
-                </div>
-            </form>
+            <h5 class="fw-bold mb-3">Danh sách tham số hệ thống (dbo.CauHinh)</h5>
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead class="table-light">
+                        <tr><th>Mã cấu hình</th><th>Giá trị hiện tại</th><th>Cập nhật lúc / bởi</th><th class="text-end">Sửa nhanh</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var c in Model)
+                        {
+                            <tr>
+                                <td><code>@c.MaCauHinh</code></td>
+                                <td class="fw-semibold">@c.GiaTri</td>
+                                <td class="small text-muted">
+                                    @c.NgayCapNhat.ToString("dd/MM/yyyy HH:mm")
+                                    @(c.NguoiCapNhatID.HasValue ? $"• {users.GetValueOrDefault(c.NguoiCapNhatID.Value, "Admin")}" : "")
+                                </td>
+                                <td class="text-end">
+                                    <form asp-action="SaveCauHinh" method="post" class="d-inline-flex gap-1">
+                                        <input type="hidden" name="maCauHinh" value="@c.MaCauHinh" />
+                                        <input name="giaTri" value="@c.GiaTri" class="form-control form-control-sm" style="width: 180px;" required />
+                                        <button type="submit" class="btn btn-sm btn-outline-primary">Lưu</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
         </div>
     </div>
 </div>

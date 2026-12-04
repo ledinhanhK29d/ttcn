@@ -1,69 +1,68 @@
-@model List<Booking>
+@model List<BookingSummaryItem>
 @{
     ViewData["Title"] = "Tiếp nhận & Xác nhận đơn đặt sân";
-    var pitches = ViewBag.Pitches as List<Pitch> ?? new();
-    var slots = ViewBag.Slots as List<TimeSlotPrice> ?? new();
 }
 
 <div class="card-clean p-4">
     <div class="d-flex justify-content-between align-items-center mb-3">
         <div>
-            <h5 class="fw-bold mb-1">Danh sách đơn đặt sân cần xử lý</h5>
-            <p class="text-muted small mb-0">Ưu tiên các đơn đang chờ xác nhận từ khách hàng đặt trực tuyến</p>
+            <h5 class="fw-bold mb-1">Danh sách đơn đặt sân (DatSan)</h5>
+            <p class="text-muted small mb-0">Tiếp nhận đơn Chờ xác nhận, gửi thông báo tự động cho khách</p>
         </div>
-        <a asp-action="WalkInBooking" class="btn btn-gp fw-semibold">+ Đặt sân hộ khách</a>
+        <a asp-action="WalkInBooking" class="btn btn-gp fw-semibold">+ Đặt sân cho khách</a>
     </div>
 
     <div class="table-responsive">
         <table class="table align-middle table-hover mb-0">
             <thead class="table-light">
                 <tr>
-                    <th>Mã đơn</th>
+                    <th>Đơn #</th>
                     <th>Khách hàng</th>
-                    <th>Sân & Khung giờ</th>
-                    <th>Tổng tiền / Đã cọc</th>
+                    <th>Chi tiết sân & giờ</th>
+                    <th>Tổng cộng / Đã thu</th>
                     <th>Trạng thái</th>
                     <th class="text-end">Thao tác</th>
                 </tr>
             </thead>
             <tbody>
-                @foreach (var b in Model)
+                @foreach (var item in Model)
                 {
-                    var pitch = pitches.FirstOrDefault(p => p.Id == b.PitchId);
-                    var slot = slots.FirstOrDefault(s => s.Id == b.TimeSlotId);
+                    var ds = item.DatSan;
                     <tr>
                         <td>
-                            <div class="fw-bold text-primary">@b.BookingCode</div>
-                            <div class="small text-muted">@b.CreatedAt.ToString("dd/MM HH:mm")</div>
+                            <div class="fw-bold text-primary">#@ds.DatSanID</div>
+                            <div class="small text-muted">@ds.NgayDat.ToString("dd/MM HH:mm")</div>
                         </td>
                         <td>
-                            <div class="fw-semibold">@b.CustomerName</div>
-                            <div class="small text-muted">@b.CustomerPhone</div>
+                            <div class="fw-semibold">@item.TenKhachHang</div>
+                            <div class="small text-muted">@item.EmailKhachHang</div>
                         </td>
                         <td>
-                            <div class="fw-semibold">@pitch?.Name</div>
-                            <div class="small text-muted">@b.BookingDate.ToString("dd/MM/yyyy") • @slot?.TimeRange</div>
+                            @foreach (var (ct, san, _) in item.ChiTiets)
+                            {
+                                <div class="small"><strong>@san.TenSan</strong> • @ct.BatDau.ToString("dd/MM HH:mm") - @ct.KetThuc.ToString("HH:mm")</div>
+                            }
                         </td>
                         <td>
-                            <div class="fw-bold">@b.TotalAmount.ToString("N0") đ</div>
-                            <span class="badge @b.PaymentStatus.ToBadgeClass()">@b.PaymentStatus.ToVietnamese() (@b.PaidAmount.ToString("N0") đ)</span>
+                            <div class="fw-bold">@item.TongCong.ToString("N0") đ</div>
+                            <div class="small text-success">Đã thu ròng: @item.DaThuRong.ToString("N0") đ</div>
                         </td>
-                        <td><span class="badge @b.Status.ToBadgeClass()">@b.Status.ToVietnamese()</span></td>
+                        <td><span class="badge @SqlLabelExtensions.DatSanStatusBadge(ds.TrangThai)">@SqlLabelExtensions.DatSanStatusLabel(ds.TrangThai)</span></td>
                         <td class="text-end">
-                            @if (b.Status == BookingStatus.Pending)
+                            @if (ds.TrangThai == TrangThaiDatSan.ChoXacNhan)
                             {
                                 <form asp-action="ConfirmBooking" method="post" class="d-inline">
-                                    <input type="hidden" name="bookingId" value="@b.Id" />
+                                    <input type="hidden" name="datSanId" value="@ds.DatSanID" />
                                     <button type="submit" class="btn btn-sm btn-success">✔ Xác nhận</button>
                                 </form>
-                                <form asp-action="RejectBooking" method="post" class="d-inline" onsubmit="return confirm('Từ chối / hủy đơn @b.BookingCode?');">
-                                    <input type="hidden" name="bookingId" value="@b.Id" />
+                                <form asp-action="RejectBooking" method="post" class="d-inline" onsubmit="return confirm('Từ chối đơn #@ds.DatSanID?');">
+                                    <input type="hidden" name="datSanId" value="@ds.DatSanID" />
                                     <button type="submit" class="btn btn-sm btn-outline-danger">✖ Từ chối</button>
                                 </form>
                             }
                             else
                             {
-                                <a asp-action="FieldSchedule" asp-route-date="@b.BookingDate.ToString("yyyy-MM-dd")" class="btn btn-sm btn-outline-secondary">Xem lịch sân</a>
+                                <a asp-action="Invoices" class="btn btn-sm btn-outline-secondary">Hóa đơn / TT</a>
                             }
                         </td>
                     </tr>

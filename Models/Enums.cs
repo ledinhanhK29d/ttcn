@@ -9,37 +9,129 @@ public enum UserRole
     Admin = 4
 }
 
-public enum PitchStatus
+public static class TrangThaiSan
 {
-    Available = 0,
-    Occupied = 1,
-    Maintenance = 2
+    public const string HoatDong = "HoatDong";
+    public const string BaoTri = "BaoTri";
+    public const string NgungHoatDong = "NgungHoatDong";
+
+    public static readonly string[] All = { HoatDong, BaoTri, NgungHoatDong };
 }
 
-public enum BookingStatus
+public static class TrangThaiDatSan
 {
-    Pending = 0,
-    Confirmed = 1,
-    CheckedIn = 2,
-    Completed = 3,
-    Cancelled = 4
+    public const string ChoXacNhan = "ChoXacNhan";
+    public const string DaXacNhan = "DaXacNhan";
+    public const string DangSuDung = "DangSuDung";
+    public const string HoanThanh = "HoanThanh";
+    public const string DaHuy = "DaHuy";
+    public const string TuChoi = "TuChoi";
+
+    public static readonly string[] All = { ChoXacNhan, DaXacNhan, DangSuDung, HoanThanh, DaHuy, TuChoi };
 }
 
-public enum PaymentStatus
+public static class TrangThaiHoaDon
 {
-    Unpaid = 0,
-    Deposited = 1,
-    Paid = 2
+    public const string ChuaThanhToan = "ChuaThanhToan";
+    public const string ThanhToanMotPhan = "ThanhToanMotPhan";
+    public const string DaThanhToan = "DaThanhToan";
+    public const string DaHuy = "DaHuy";
 }
 
-public enum MaintenanceStatus
+public static class LoaiGiaoDich
 {
-    Scheduled = 0,
-    InProgress = 1,
-    Completed = 2
+    public const string DatCoc = "DatCoc";
+    public const string ThanhToan = "ThanhToan";
+    public const string HoanTien = "HoanTien";
 }
 
-public static class EnumExtensions
+public static class PhuongThucThanhToan
+{
+    public const string TienMat = "TienMat";
+    public const string ChuyenKhoan = "ChuyenKhoan";
+    public const string The = "The";
+    public const string ViDienTu = "ViDienTu";
+
+    public static readonly string[] All = { TienMat, ChuyenKhoan, The, ViDienTu };
+}
+
+public static class TrangThaiGiaoDich
+{
+    public const string ChoXuLy = "ChoXuLy";
+    public const string ThanhCong = "ThanhCong";
+    public const string ThatBai = "ThatBai";
+    public const string DaHuy = "DaHuy";
+}
+
+public static class LoaiDichVu
+{
+    public const string HangHoa = "HangHoa";
+    public const string ChoThue = "ChoThue";
+    public const string DichVuKhac = "DichVuKhac";
+
+    public static readonly string[] All = { HangHoa, ChoThue, DichVuKhac };
+}
+
+public static class TrangThaiChiTietDichVu
+{
+    public const string DaDat = "DaDat";
+    public const string DaCungCap = "DaCungCap";
+    public const string DaHuy = "DaHuy";
+}
+
+public static class LoaiPhieuKho
+{
+    public const string Nhap = "Nhap";
+    public const string Xuat = "Xuat";
+}
+
+public static class LoaiGiamGia
+{
+    public const string PhanTram = "PhanTram";
+    public const string SoTien = "SoTien";
+}
+
+public static class TanSuatDinhKy
+{
+    public const string HangNgay = "HangNgay";
+    public const string HangTuan = "HangTuan";
+}
+
+public static class TrangThaiDinhKy
+{
+    public const string HoatDong = "HoatDong";
+    public const string TamDung = "TamDung";
+    public const string KetThuc = "KetThuc";
+    public const string DaHuy = "DaHuy";
+}
+
+public static class TrangThaiPhanCa
+{
+    public const string DaPhanCa = "DaPhanCa";
+    public const string DaLam = "DaLam";
+    public const string Vang = "Vang";
+    public const string DaHuy = "DaHuy";
+
+    public static readonly string[] All = { DaPhanCa, DaLam, Vang, DaHuy };
+}
+
+public static class TrangThaiBaoTri
+{
+    public const string DuKien = "DuKien";
+    public const string DangBaoTri = "DangBaoTri";
+    public const string HoanThanh = "HoanThanh";
+    public const string DaHuy = "DaHuy";
+
+    public static readonly string[] All = { DuKien, DangBaoTri, HoanThanh, DaHuy };
+}
+
+public static class LoaiPhieuThuChi
+{
+    public const string Thu = "Thu";
+    public const string Chi = "Chi";
+}
+
+public static class SqlLabelExtensions
 {
     public static string ToVietnamese(this UserRole role) => role switch
     {
@@ -61,71 +153,135 @@ public static class EnumExtensions
         _ => "bg-secondary"
     };
 
-    public static string ToVietnamese(this PitchStatus status) => status switch
+    public static string SanStatusLabel(string? status) => status switch
     {
-        PitchStatus.Available => "Sẵn sàng",
-        PitchStatus.Occupied => "Đang sử dụng",
-        PitchStatus.Maintenance => "Đang bảo trì",
-        _ => status.ToString()
+        TrangThaiSan.HoatDong => "Hoạt động",
+        TrangThaiSan.BaoTri => "Đang bảo trì",
+        TrangThaiSan.NgungHoatDong => "Ngưng hoạt động",
+        _ => status ?? ""
     };
 
-    public static string ToBadgeClass(this PitchStatus status) => status switch
+    public static string SanStatusBadge(string? status) => status switch
     {
-        PitchStatus.Available => "badge-soft-success",
-        PitchStatus.Occupied => "badge-soft-warning",
-        PitchStatus.Maintenance => "badge-soft-danger",
+        TrangThaiSan.HoatDong => "badge-soft-success",
+        TrangThaiSan.BaoTri => "badge-soft-warning",
+        TrangThaiSan.NgungHoatDong => "badge-soft-danger",
         _ => "bg-secondary"
     };
 
-    public static string ToVietnamese(this BookingStatus status) => status switch
+    public static string DatSanStatusLabel(string? status) => status switch
     {
-        BookingStatus.Pending => "Chờ xác nhận",
-        BookingStatus.Confirmed => "Đã xác nhận",
-        BookingStatus.CheckedIn => "Đang thi đấu",
-        BookingStatus.Completed => "Hoàn thành",
-        BookingStatus.Cancelled => "Đã hủy",
-        _ => status.ToString()
+        TrangThaiDatSan.ChoXacNhan => "Chờ xác nhận",
+        TrangThaiDatSan.DaXacNhan => "Đã xác nhận",
+        TrangThaiDatSan.DangSuDung => "Đang sử dụng",
+        TrangThaiDatSan.HoanThanh => "Hoàn thành",
+        TrangThaiDatSan.DaHuy => "Đã hủy",
+        TrangThaiDatSan.TuChoi => "Từ chối",
+        _ => status ?? ""
     };
 
-    public static string ToBadgeClass(this BookingStatus status) => status switch
+    public static string DatSanStatusBadge(string? status) => status switch
     {
-        BookingStatus.Pending => "badge-soft-warning",
-        BookingStatus.Confirmed => "badge-soft-info",
-        BookingStatus.CheckedIn => "badge-soft-primary",
-        BookingStatus.Completed => "badge-soft-success",
-        BookingStatus.Cancelled => "badge-soft-danger",
+        TrangThaiDatSan.ChoXacNhan => "badge-soft-warning",
+        TrangThaiDatSan.DaXacNhan => "badge-soft-info",
+        TrangThaiDatSan.DangSuDung => "badge-soft-primary",
+        TrangThaiDatSan.HoanThanh => "badge-soft-success",
+        TrangThaiDatSan.DaHuy => "badge-soft-danger",
+        TrangThaiDatSan.TuChoi => "badge-soft-danger",
         _ => "bg-secondary"
     };
 
-    public static string ToVietnamese(this PaymentStatus status) => status switch
+    public static string HoaDonStatusLabel(string? status) => status switch
     {
-        PaymentStatus.Unpaid => "Chưa thanh toán",
-        PaymentStatus.Deposited => "Đã đặt cọc",
-        PaymentStatus.Paid => "Đã thanh toán",
-        _ => status.ToString()
+        TrangThaiHoaDon.ChuaThanhToan => "Chưa thanh toán",
+        TrangThaiHoaDon.ThanhToanMotPhan => "Thanh toán một phần",
+        TrangThaiHoaDon.DaThanhToan => "Đã thanh toán",
+        TrangThaiHoaDon.DaHuy => "Đã hủy",
+        _ => status ?? ""
     };
 
-    public static string ToBadgeClass(this PaymentStatus status) => status switch
+    public static string HoaDonStatusBadge(string? status) => status switch
     {
-        PaymentStatus.Unpaid => "badge-soft-danger",
-        PaymentStatus.Deposited => "badge-soft-warning",
-        PaymentStatus.Paid => "badge-soft-success",
+        TrangThaiHoaDon.ChuaThanhToan => "badge-soft-danger",
+        TrangThaiHoaDon.ThanhToanMotPhan => "badge-soft-warning",
+        TrangThaiHoaDon.DaThanhToan => "badge-soft-success",
+        TrangThaiHoaDon.DaHuy => "badge-soft-danger",
         _ => "bg-secondary"
     };
 
-    public static string ToVietnamese(this MaintenanceStatus status) => status switch
+    public static string PhuongThucLabel(string? method) => method switch
     {
-        MaintenanceStatus.Scheduled => "Đã lên lịch",
-        MaintenanceStatus.InProgress => "Đang thực hiện",
-        MaintenanceStatus.Completed => "Đã hoàn tất",
-        _ => status.ToString()
+        PhuongThucThanhToan.TienMat => "Tiền mặt",
+        PhuongThucThanhToan.ChuyenKhoan => "Chuyển khoản",
+        PhuongThucThanhToan.The => "Thẻ",
+        PhuongThucThanhToan.ViDienTu => "Ví điện tử",
+        _ => method ?? ""
     };
 
-    public static string ToBadgeClass(this MaintenanceStatus status) => status switch
+    public static string LoaiGiaoDichLabel(string? type) => type switch
     {
-        MaintenanceStatus.Scheduled => "badge-soft-info",
-        MaintenanceStatus.InProgress => "badge-soft-warning",
-        MaintenanceStatus.Completed => "badge-soft-success",
+        LoaiGiaoDich.DatCoc => "Đặt cọc",
+        LoaiGiaoDich.ThanhToan => "Thanh toán",
+        LoaiGiaoDich.HoanTien => "Hoàn tiền",
+        _ => type ?? ""
+    };
+
+    public static string LoaiDichVuLabel(string? type) => type switch
+    {
+        LoaiDichVu.HangHoa => "Hàng hóa",
+        LoaiDichVu.ChoThue => "Cho thuê",
+        LoaiDichVu.DichVuKhac => "Dịch vụ khác",
+        _ => type ?? ""
+    };
+
+    public static string BaoTriStatusLabel(string? status) => status switch
+    {
+        TrangThaiBaoTri.DuKien => "Dự kiến",
+        TrangThaiBaoTri.DangBaoTri => "Đang bảo trì",
+        TrangThaiBaoTri.HoanThanh => "Hoàn thành",
+        TrangThaiBaoTri.DaHuy => "Đã hủy",
+        _ => status ?? ""
+    };
+
+    public static string BaoTriStatusBadge(string? status) => status switch
+    {
+        TrangThaiBaoTri.DuKien => "badge-soft-info",
+        TrangThaiBaoTri.DangBaoTri => "badge-soft-warning",
+        TrangThaiBaoTri.HoanThanh => "badge-soft-success",
+        TrangThaiBaoTri.DaHuy => "badge-soft-danger",
         _ => "bg-secondary"
+    };
+
+    public static string PhanCaStatusLabel(string? status) => status switch
+    {
+        TrangThaiPhanCa.DaPhanCa => "Đã phân ca",
+        TrangThaiPhanCa.DaLam => "Đã làm",
+        TrangThaiPhanCa.Vang => "Vắng",
+        TrangThaiPhanCa.DaHuy => "Đã hủy",
+        _ => status ?? ""
+    };
+
+    public static string ThuTrongTuanLabel(byte thu) => thu switch
+    {
+        2 => "Thứ Hai",
+        3 => "Thứ Ba",
+        4 => "Thứ Tư",
+        5 => "Thứ Năm",
+        6 => "Thứ Sáu",
+        7 => "Thứ Bảy",
+        8 => "Chủ Nhật",
+        _ => $"Thứ {thu}"
+    };
+
+    public static byte ToSqlThuTrongTuan(this DayOfWeek dow) => dow switch
+    {
+        DayOfWeek.Monday => 2,
+        DayOfWeek.Tuesday => 3,
+        DayOfWeek.Wednesday => 4,
+        DayOfWeek.Thursday => 5,
+        DayOfWeek.Friday => 6,
+        DayOfWeek.Saturday => 7,
+        DayOfWeek.Sunday => 8,
+        _ => 2
     };
 }

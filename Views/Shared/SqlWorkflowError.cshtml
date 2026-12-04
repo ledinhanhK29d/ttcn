@@ -1,0 +1,6 @@
+@model string
+@{
+    ViewData["Title"] = "Trạng thái lưu dữ liệu";
+}
+<div class="alert alert-warning" role="alert">@Model</div>
+<a asp-controller="Home" asp-action="Index" class="btn btn-outline-secondary">Về trang chủ</a>

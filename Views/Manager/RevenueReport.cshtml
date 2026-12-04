@@ -1,13 +1,13 @@
 @model ManagerRevenueViewModel
 @{
-    ViewData["Title"] = "Thống kê & Báo cáo doanh thu";
-    var maxDay = Model.DailyChart.Any() ? Math.Max(1m, Model.DailyChart.Max(d => d.Total)) : 1m;
+    ViewData["Title"] = "Báo cáo Doanh thu & Tài chính";
+    var maxDay = Model.DailyChart.Any() ? Math.Max(1m, Model.DailyChart.Max(d => d.TongThu)) : 1m;
 }
 
 <div class="card-clean p-3 mb-4">
     <form method="get" asp-action="RevenueReport" class="d-flex flex-wrap justify-content-between align-items-center gap-2">
         <div>
-            <h5 class="fw-bold mb-0">Báo cáo doanh thu & Hiệu suất sân</h5>
+            <h5 class="fw-bold mb-0">Báo cáo tổng hợp (HoaDon + ThanhToan + ThuChi)</h5>
             <div class="small text-muted">Từ @Model.FromDate.ToString("dd/MM/yyyy") đến @Model.ToDate.ToString("dd/MM/yyyy")</div>
         </div>
         <div class="d-flex flex-wrap gap-2 align-items-center">
@@ -19,34 +19,33 @@
     </form>
 </div>
 
-<!-- KPI Row -->
 <div class="row g-3 mb-4">
     <div class="col-md-6 col-xl-3">
         <div class="stat-card">
-            <div class="stat-label">Tổng doanh thu</div>
-            <div class="stat-value text-success">@Model.TotalRevenue.ToString("N0") đ</div>
-            <div class="small text-muted mt-1">Tiền sân: @Model.PitchRevenue.ToString("N0") đ</div>
+            <div class="stat-label">Doanh thu Hóa đơn</div>
+            <div class="stat-value text-success">@Model.TongDoanhThuHoaDon.ToString("N0") đ</div>
+            <div class="small text-muted mt-1">Sân: @Model.TienSan.ToString("N0") • DV: @Model.TienDichVu.ToString("N0")</div>
         </div>
     </div>
     <div class="col-md-6 col-xl-3">
         <div class="stat-card">
-            <div class="stat-label">Doanh thu dịch vụ</div>
-            <div class="stat-value text-primary">@Model.ServiceRevenue.ToString("N0") đ</div>
-            <div class="small text-muted mt-1">Giảm giá KM: @Model.TotalDiscount.ToString("N0") đ</div>
+            <div class="stat-label">Đã thu ròng (ThanhToan)</div>
+            <div class="stat-value text-primary">@Model.DaThuRongThanhToan.ToString("N0") đ</div>
+            <div class="small text-muted mt-1">Đã trừ giao dịch HoanTien</div>
+        </div>
+    </div>
+    <div class="col-md-6 col-xl-3">
+        <div class="stat-card">
+            <div class="stat-label">Thu/Chi khác (ThuChi)</div>
+            <div class="stat-value text-warning">+@Model.TongThuKhac.ToString("N0") / -@Model.TongChiKhac.ToString("N0")</div>
+            <div class="small text-muted mt-1">Lợi nhuận ước tính: <strong>@Model.LoiNhuanUocTinh.ToString("N0") đ</strong></div>
         </div>
     </div>
     <div class="col-md-6 col-xl-3">
         <div class="stat-card">
             <div class="stat-label">Tổng đơn đặt sân</div>
-            <div class="stat-value">@Model.TotalBookings lượt</div>
-            <div class="small text-muted mt-1">Hoàn thành: @Model.CompletedBookings • Hủy: @Model.CancelledBookings</div>
-        </div>
-    </div>
-    <div class="col-md-6 col-xl-3">
-        <div class="stat-card">
-            <div class="stat-label">Tỷ lệ lấp đầy sân</div>
-            <div class="stat-value text-warning">@Model.OccupancyRatePercent%</div>
-            <div class="small text-muted mt-1">Tính trên tổng khung giờ mở</div>
+            <div class="stat-value">@Model.TongDon đơn</div>
+            <div class="small text-muted mt-1">Hoàn thành: @Model.DonHoanThanh • Hủy/Từ chối: @Model.DonHuy</div>
         </div>
     </div>
 </div>
@@ -54,15 +53,15 @@
 <div class="row g-4">
     <div class="col-lg-7">
         <div class="card-clean p-4 h-100">
-            <h6 class="fw-bold mb-3">Biểu đồ doanh thu theo ngày</h6>
+            <h6 class="fw-bold mb-3">Biểu đồ Tổng thu theo ngày (Hóa đơn + Thu khác)</h6>
             <div class="chart-bar-wrap">
                 @foreach (var d in Model.DailyChart)
                 {
-                    var pct = (int)Math.Round(d.Total / maxDay * 100m);
-                    <div class="chart-col" title="@d.Label: @d.Total.ToString("N0") đ">
-                        <div class="small fw-semibold mb-1" style="font-size: 0.7rem;">@(d.Total > 0 ? (d.Total / 1000m).ToString("N0") + "k" : "0")</div>
+                    var pct = (int)Math.Round(d.TongThu / maxDay * 100m);
+                    <div class="chart-col" title="@d.Label: @d.TongThu.ToString("N0") đ">
+                        <div class="small fw-semibold mb-1" style="font-size: 0.7rem;">@(d.TongThu > 0 ? (d.TongThu / 1000m).ToString("N0") + "k" : "0")</div>
                         <div class="chart-bar" style="height: @(Math.Max(4, pct))%;"></div>
-                        <div class="small text-muted mt-2" style="font-size: 0.75rem;">@d.Label</div>
+                        <div class="small text-muted mt-2" style="font-size: 0.72rem;">@d.Label</div>
                     </div>
                 }
             </div>
@@ -71,26 +70,22 @@
 
     <div class="col-lg-5">
         <div class="card-clean p-4 h-100">
-            <h6 class="fw-bold mb-3">Doanh thu theo từng sân bóng</h6>
+            <h6 class="fw-bold mb-3">Doanh thu dự kiến theo từng sân (ChiTietDatSan)</h6>
             <div class="table-responsive">
                 <table class="table table-sm align-middle mb-0">
                     <thead class="table-light">
-                        <tr>
-                            <th>Sân bóng</th>
-                            <th class="text-center">Số lượt</th>
-                            <th class="text-end">Doanh thu</th>
-                        </tr>
+                        <tr><th>Sân bóng</th><th class="text-center">Số lượt</th><th class="text-end">Thành tiền</th></tr>
                     </thead>
                     <tbody>
                         @foreach (var item in Model.PitchBreakdown)
                         {
                             <tr>
                                 <td>
-                                    <div class="fw-semibold">@item.PitchName</div>
-                                    <div class="small text-muted">@item.PitchTypeName</div>
+                                    <div class="fw-semibold">@item.TenSan</div>
+                                    <div class="small text-muted">@item.TenLoai</div>
                                 </td>
-                                <td class="text-center"><span class="badge badge-soft-info">@item.BookingCount</span></td>
-                                <td class="text-end fw-bold text-success">@item.Revenue.ToString("N0") đ</td>
+                                <td class="text-center"><span class="badge badge-soft-info">@item.SoLuot</span></td>
+                                <td class="text-end fw-bold text-success">@item.DoanhThu.ToString("N0") đ</td>
                             </tr>
                         }
                     </tbody>

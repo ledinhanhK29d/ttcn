@@ -1,179 +1,278 @@
 namespace SanBongMVC.Models;
 
-public class PitchType
+// I. TAI KHOAN VA PHAN QUYEN (4 bang)
+public class VaiTro
 {
-    public int Id { get; set; }
-    public string Name { get; set; } = string.Empty;
-    public int PlayerCount { get; set; }
-    public string Dimensions { get; set; } = string.Empty;
-    public string Description { get; set; } = string.Empty;
+    public int VaiTroID { get; set; }
+    public string TenVaiTro { get; set; } = string.Empty;
+    public string? MoTa { get; set; }
 }
 
-public class Pitch
+public class Quyen
 {
-    public int Id { get; set; }
-    public string Code { get; set; } = string.Empty;
-    public string Name { get; set; } = string.Empty;
-    public int PitchTypeId { get; set; }
-    public string SurfaceType { get; set; } = "Cỏ nhân tạo FIFA Quality";
-    public string Zone { get; set; } = "Khu A";
-    public PitchStatus Status { get; set; } = PitchStatus.Available;
-    public decimal BasePricePerHour { get; set; }
-    public string Amenities { get; set; } = string.Empty;
-    public string Description { get; set; } = string.Empty;
-    public string AccentColor { get; set; } = "#059669";
+    public int QuyenID { get; set; }
+    public string MaQuyen { get; set; } = string.Empty;
+    public string TenQuyen { get; set; } = string.Empty;
 }
 
-public class TimeSlotPrice
+public class VaiTroQuyen
 {
-    public int Id { get; set; }
-    public string SlotName { get; set; } = string.Empty;
-    public int StartHour { get; set; }
-    public int EndHour { get; set; }
-    public int PitchTypeId { get; set; }
-    public decimal Price { get; set; }
-    public bool IsPeakHour { get; set; }
-    public string Note { get; set; } = string.Empty;
-
-    public string TimeRange => $"{StartHour:00}:00 - {EndHour:00}:00";
+    public int VaiTroID { get; set; }
+    public int QuyenID { get; set; }
 }
 
-public class ExtraService
+public class NguoiDung
 {
-    public int Id { get; set; }
-    public string Name { get; set; } = string.Empty;
-    public string Category { get; set; } = string.Empty;
-    public string Unit { get; set; } = string.Empty;
-    public decimal Price { get; set; }
-    public int Stock { get; set; }
-    public bool IsActive { get; set; } = true;
-}
-
-public class Promotion
-{
-    public int Id { get; set; }
-    public string Code { get; set; } = string.Empty;
-    public string Title { get; set; } = string.Empty;
-    public int DiscountPercent { get; set; }
-    public decimal MaxDiscount { get; set; }
-    public decimal MinOrderAmount { get; set; }
-    public DateTime StartDate { get; set; }
-    public DateTime EndDate { get; set; }
-    public bool IsActive { get; set; } = true;
-}
-
-public class BookingServiceItem
-{
-    public int ServiceId { get; set; }
-    public string ServiceName { get; set; } = string.Empty;
-    public string Unit { get; set; } = string.Empty;
-    public int Quantity { get; set; }
-    public decimal UnitPrice { get; set; }
-    public decimal LineTotal => Quantity * UnitPrice;
-}
-
-public class Booking
-{
-    public int Id { get; set; }
-    public string BookingCode { get; set; } = string.Empty;
-    public int? CustomerId { get; set; }
-    public string CustomerName { get; set; } = string.Empty;
-    public string CustomerPhone { get; set; } = string.Empty;
-    public int PitchId { get; set; }
-    public DateTime BookingDate { get; set; }
-    public int TimeSlotId { get; set; }
-    public BookingStatus Status { get; set; } = BookingStatus.Pending;
-    public PaymentStatus PaymentStatus { get; set; } = PaymentStatus.Unpaid;
-    public decimal PitchPrice { get; set; }
-    public decimal ServicesTotal { get; set; }
-    public decimal DiscountAmount { get; set; }
-    public decimal TotalAmount => Math.Max(0, PitchPrice + ServicesTotal - DiscountAmount);
-    public decimal PaidAmount { get; set; }
-    public decimal RemainingAmount => Math.Max(0, TotalAmount - PaidAmount);
-    public string? PromoCode { get; set; }
-    public string Notes { get; set; } = string.Empty;
-    public string CreatedBy { get; set; } = "Customer";
-    public DateTime CreatedAt { get; set; } = DateTime.Now;
-    public List<BookingServiceItem> Services { get; set; } = new();
-}
-
-public class Invoice
-{
-    public int Id { get; set; }
-    public string InvoiceCode { get; set; } = string.Empty;
-    public int BookingId { get; set; }
-    public string BookingCode { get; set; } = string.Empty;
-    public string CustomerName { get; set; } = string.Empty;
-    public string PitchName { get; set; } = string.Empty;
-    public DateTime IssuedAt { get; set; } = DateTime.Now;
-    public string IssuedByStaff { get; set; } = string.Empty;
-    public decimal PitchAmount { get; set; }
-    public decimal ServiceAmount { get; set; }
-    public decimal DiscountAmount { get; set; }
-    public decimal TotalAmount { get; set; }
-    public decimal PaidAmount { get; set; }
-    public string PaymentMethod { get; set; } = "Tiền mặt";
-    public bool IsSettled { get; set; }
-}
-
-public class Review
-{
-    public int Id { get; set; }
-    public int PitchId { get; set; }
-    public int? BookingId { get; set; }
-    public int CustomerId { get; set; }
-    public string CustomerName { get; set; } = string.Empty;
-    public int Rating { get; set; }
-    public string Comment { get; set; } = string.Empty;
-    public DateTime CreatedAt { get; set; } = DateTime.Now;
-}
-
-public class MaintenanceRecord
-{
-    public int Id { get; set; }
-    public int PitchId { get; set; }
-    public string Title { get; set; } = string.Empty;
-    public string Description { get; set; } = string.Empty;
-    public DateTime ScheduledDate { get; set; }
-    public decimal EstimatedCost { get; set; }
-    public MaintenanceStatus Status { get; set; } = MaintenanceStatus.Scheduled;
-    public string AssignedTeam { get; set; } = string.Empty;
-}
-
-public class UserAccount
-{
-    public int Id { get; set; }
-    public string Username { get; set; } = string.Empty;
-    public string Password { get; set; } = "123456";
-    public string FullName { get; set; } = string.Empty;
+    public int NguoiDungID { get; set; }
+    public int VaiTroID { get; set; }
+    public string HoTen { get; set; } = string.Empty;
     public string Email { get; set; } = string.Empty;
-    public string Phone { get; set; } = string.Empty;
-    public UserRole Role { get; set; } = UserRole.Customer;
-    public bool IsLocked { get; set; }
-    public DateTime CreatedAt { get; set; } = DateTime.Now;
-    public DateTime? LastLoginAt { get; set; }
-    public List<string> CustomPermissions { get; set; } = new();
+    public string? SoDienThoai { get; set; }
+    public string MatKhauHash { get; set; } = string.Empty;
+    public bool TrangThai { get; set; } = true;
+    public DateTime NgayTao { get; set; } = DateTime.Now;
 }
 
-public class RoleDefinition
+// II. QUAN LY SAN BONG (4 bang)
+public class LoaiSan
 {
-    public UserRole Role { get; set; }
-    public string DisplayName { get; set; } = string.Empty;
-    public string Description { get; set; } = string.Empty;
-    public List<string> Permissions { get; set; } = new();
+    public int LoaiSanID { get; set; }
+    public string TenLoai { get; set; } = string.Empty;
+    public int SoNguoi { get; set; }
+    public string? MoTa { get; set; }
 }
 
-public class SystemConfig
+public class SanBong
 {
-    public string SystemName { get; set; } = "GreenPitch Arena - Hệ thống Quản lý Sân bóng";
-    public string Hotline { get; set; } = "0901 234 567";
-    public string Address { get; set; } = "128 Nguyễn Văn Linh, Quận 7, TP. HCM";
-    public string OpenTime { get; set; } = "05:30";
-    public string CloseTime { get; set; } = "23:00";
-    public int DefaultDepositPercent { get; set; } = 30;
-    public int CancelBeforeHours { get; set; } = 4;
-    public string BannerNotice { get; set; } = "Ưu đãi 15% khung giờ sáng khi nhập mã SANGSOM15!";
-    public int BackupRetentionDays { get; set; } = 30;
+    public int SanID { get; set; }
+    public int LoaiSanID { get; set; }
+    public string TenSan { get; set; } = string.Empty;
+    public string DiaChi { get; set; } = string.Empty;
+    public string? MoTa { get; set; }
+    public string? HinhAnh { get; set; }
+    public string TrangThai { get; set; } = TrangThaiSan.HoatDong;
+}
+
+public class KhungGio
+{
+    public int KhungGioID { get; set; }
+    public string TenKhungGio { get; set; } = string.Empty;
+    public TimeSpan GioBatDau { get; set; }
+    public TimeSpan GioKetThuc { get; set; }
+
+    public string TimeRange => $"{GioBatDau:hh\\:mm} - {GioKetThuc:hh\\:mm}";
+}
+
+public class BangGia
+{
+    public int BangGiaID { get; set; }
+    public int LoaiSanID { get; set; }
+    public int KhungGioID { get; set; }
+    public byte ThuTrongTuan { get; set; } // 2 = Thu Hai .. 8 = Chu Nhat
+    public decimal DonGiaGio { get; set; }
+    public DateTime TuNgay { get; set; }
+    public DateTime? DenNgay { get; set; }
+}
+
+// III. KHUYEN MAI (1 bang)
+public class KhuyenMai
+{
+    public int KhuyenMaiID { get; set; }
+    public string MaKhuyenMai { get; set; } = string.Empty;
+    public string TenKhuyenMai { get; set; } = string.Empty;
+    public string LoaiGiam { get; set; } = LoaiGiamGia.PhanTram;
+    public decimal GiaTriGiam { get; set; }
+    public DateTime TuNgay { get; set; }
+    public DateTime DenNgay { get; set; }
+    public bool TrangThai { get; set; } = true;
+}
+
+// IV. QUAN LY DAT SAN (3 bang)
+public class DatSanDinhKy
+{
+    public int DinhKyID { get; set; }
+    public int KhachHangID { get; set; }
+    public int SanID { get; set; }
+    public string TanSuat { get; set; } = TanSuatDinhKy.HangTuan;
+    public DateTime TuNgay { get; set; }
+    public DateTime DenNgay { get; set; }
+    public TimeSpan GioBatDau { get; set; }
+    public TimeSpan GioKetThuc { get; set; }
+    public string TrangThai { get; set; } = TrangThaiDinhKy.HoatDong;
+}
+
+public class DatSan
+{
+    public int DatSanID { get; set; }
+    public int KhachHangID { get; set; }
+    public int NguoiTaoID { get; set; }
+    public int? DinhKyID { get; set; }
+    public int? KhuyenMaiID { get; set; }
+    public int? NguoiXacNhanID { get; set; }
+    public DateTime NgayDat { get; set; } = DateTime.Now;
+    public decimal TienGiam { get; set; }
+    public string TrangThai { get; set; } = TrangThaiDatSan.ChoXacNhan;
+    public string? GhiChu { get; set; }
+}
+
+public class ChiTietDatSan
+{
+    public int ChiTietDatSanID { get; set; }
+    public int DatSanID { get; set; }
+    public int SanID { get; set; }
+    public DateTime BatDau { get; set; }
+    public DateTime KetThuc { get; set; }
+    public decimal DonGiaGio { get; set; }
+    public decimal ThanhTien => Math.Round((decimal)(KetThuc - BatDau).TotalMinutes * DonGiaGio / 60m, 2);
+    public string TrangThai { get; set; } = TrangThaiDatSan.ChoXacNhan;
+}
+
+// V. HOA DON VA THANH TOAN (2 bang)
+public class HoaDon
+{
+    public int HoaDonID { get; set; }
+    public int DatSanID { get; set; }
+    public int NhanVienID { get; set; }
+    public DateTime NgayLap { get; set; } = DateTime.Now;
+    public decimal TienSan { get; set; }
+    public decimal TienDichVu { get; set; }
+    public decimal TienGiam { get; set; }
+    public decimal TongTien => Math.Max(0, TienSan + TienDichVu - TienGiam);
+    public string TrangThai { get; set; } = TrangThaiHoaDon.ChuaThanhToan;
+}
+
+public class ThanhToan
+{
+    public int ThanhToanID { get; set; }
+    public int DatSanID { get; set; }
+    public int? NguoiXacNhanID { get; set; }
+    public int? GiaoDichGocID { get; set; }
+    public string LoaiGiaoDich { get; set; } = Models.LoaiGiaoDich.DatCoc;
+    public decimal SoTien { get; set; }
+    public string PhuongThuc { get; set; } = PhuongThucThanhToan.ChuyenKhoan;
+    public string? MaGiaoDich { get; set; }
+    public DateTime ThoiGian { get; set; } = DateTime.Now;
+    public string TrangThai { get; set; } = TrangThaiGiaoDich.ThanhCong;
+}
+
+// VI. DICH VU VA KHO HANG (3 bang)
+public class DichVu
+{
+    public int DichVuID { get; set; }
+    public string TenDichVu { get; set; } = string.Empty;
+    public string LoaiDichVu { get; set; } = Models.LoaiDichVu.HangHoa;
+    public string DonViTinh { get; set; } = string.Empty;
+    public decimal DonGia { get; set; }
+    public bool TrangThai { get; set; } = true;
+}
+
+public class ChiTietDichVu
+{
+    public int ChiTietDichVuID { get; set; }
+    public int DatSanID { get; set; }
+    public int DichVuID { get; set; }
+    public int SoLuong { get; set; }
+    public decimal DonGia { get; set; }
+    public decimal ThanhTien => SoLuong * DonGia;
+    public string TrangThai { get; set; } = TrangThaiChiTietDichVu.DaDat;
+}
+
+public class NhapXuatKho
+{
+    public int NhapXuatID { get; set; }
+    public int DichVuID { get; set; }
+    public int NguoiLapID { get; set; }
+    public int? ChiTietDichVuID { get; set; }
+    public string LoaiPhieu { get; set; } = LoaiPhieuKho.Nhap;
+    public int SoLuong { get; set; }
+    public decimal? DonGiaNhap { get; set; }
+    public DateTime NgayLap { get; set; } = DateTime.Now;
+    public string? GhiChu { get; set; }
+}
+
+// VII. QUAN LY NHAN VIEN (2 bang)
+public class CaLam
+{
+    public int CaLamID { get; set; }
+    public string TenCa { get; set; } = string.Empty;
+    public TimeSpan GioBatDau { get; set; }
+    public TimeSpan GioKetThuc { get; set; }
+
+    public string TimeRange => $"{GioBatDau:hh\\:mm} - {GioKetThuc:hh\\:mm}";
+}
+
+public class PhanCa
+{
+    public int PhanCaID { get; set; }
+    public int NhanVienID { get; set; }
+    public int CaLamID { get; set; }
+    public DateTime NgayLam { get; set; }
+    public string TrangThai { get; set; } = TrangThaiPhanCa.DaPhanCa;
+}
+
+// VIII. CHAM SOC KHACH HANG (2 bang)
+public class DanhGia
+{
+    public int DanhGiaID { get; set; }
+    public int ChiTietDatSanID { get; set; }
+    public byte SoSao { get; set; }
+    public string? BinhLuan { get; set; }
+    public DateTime NgayDanhGia { get; set; } = DateTime.Now;
+    public string? PhanHoi { get; set; }
+    public bool TrangThai { get; set; } = true;
+}
+
+public class ThongBao
+{
+    public int ThongBaoID { get; set; }
+    public int NguoiDungID { get; set; }
+    public int? DatSanID { get; set; }
+    public string TieuDe { get; set; } = string.Empty;
+    public string NoiDung { get; set; } = string.Empty;
+    public DateTime NgayGui { get; set; } = DateTime.Now;
+    public bool DaDoc { get; set; }
+}
+
+// IX. QUAN LY VAN HANH (2 bang)
+public class BaoTri
+{
+    public int BaoTriID { get; set; }
+    public int SanID { get; set; }
+    public int NguoiLapID { get; set; }
+    public DateTime BatDau { get; set; }
+    public DateTime KetThuc { get; set; }
+    public string LyDo { get; set; } = string.Empty;
+    public string TrangThai { get; set; } = TrangThaiBaoTri.DuKien;
+}
+
+public class ThuChi
+{
+    public int ThuChiID { get; set; }
+    public int NguoiLapID { get; set; }
+    public string LoaiPhieu { get; set; } = LoaiPhieuThuChi.Chi;
+    public string NoiDung { get; set; } = string.Empty;
+    public decimal SoTien { get; set; }
+    public DateTime NgayLap { get; set; } = DateTime.Now;
+}
+
+// X. QUAN TRI HE THONG (2 bang)
+public class NhatKy
+{
+    public long NhatKyID { get; set; }
+    public int? NguoiDungID { get; set; }
+    public string HanhDong { get; set; } = string.Empty;
+    public string? DoiTuong { get; set; }
+    public string? ChiTiet { get; set; }
+    public DateTime ThoiGian { get; set; } = DateTime.Now;
+}
+
+public class CauHinh
+{
+    public int CauHinhID { get; set; }
+    public string MaCauHinh { get; set; } = string.Empty;
+    public int? NguoiCapNhatID { get; set; }
+    public string GiaTri { get; set; } = string.Empty;
+    public DateTime NgayCapNhat { get; set; } = DateTime.Now;
 }
 
 public class BackupRecord
@@ -187,18 +286,31 @@ public class BackupRecord
     public string JsonSnapshot { get; set; } = string.Empty;
 }
 
-public class DataSnapshotPayload
+public class DatabaseSnapshotPayload
 {
-    public List<PitchType> PitchTypes { get; set; } = new();
-    public List<Pitch> Pitches { get; set; } = new();
-    public List<TimeSlotPrice> TimeSlotPrices { get; set; } = new();
-    public List<ExtraService> ExtraServices { get; set; } = new();
-    public List<Promotion> Promotions { get; set; } = new();
-    public List<Booking> Bookings { get; set; } = new();
-    public List<Invoice> Invoices { get; set; } = new();
-    public List<Review> Reviews { get; set; } = new();
-    public List<MaintenanceRecord> MaintenanceRecords { get; set; } = new();
-    public List<UserAccount> Accounts { get; set; } = new();
-    public List<RoleDefinition> Roles { get; set; } = new();
-    public SystemConfig Config { get; set; } = new();
+    public List<VaiTro> VaiTros { get; set; } = new();
+    public List<Quyen> Quyens { get; set; } = new();
+    public List<VaiTroQuyen> VaiTroQuyens { get; set; } = new();
+    public List<NguoiDung> NguoiDungs { get; set; } = new();
+    public List<LoaiSan> LoaiSans { get; set; } = new();
+    public List<SanBong> SanBongs { get; set; } = new();
+    public List<KhungGio> KhungGios { get; set; } = new();
+    public List<BangGia> BangGias { get; set; } = new();
+    public List<KhuyenMai> KhuyenMais { get; set; } = new();
+    public List<DatSanDinhKy> DatSanDinhKys { get; set; } = new();
+    public List<DatSan> DatSans { get; set; } = new();
+    public List<ChiTietDatSan> ChiTietDatSans { get; set; } = new();
+    public List<HoaDon> HoaDons { get; set; } = new();
+    public List<ThanhToan> ThanhToans { get; set; } = new();
+    public List<DichVu> DichVus { get; set; } = new();
+    public List<ChiTietDichVu> ChiTietDichVus { get; set; } = new();
+    public List<NhapXuatKho> NhapXuatKhos { get; set; } = new();
+    public List<CaLam> CaLams { get; set; } = new();
+    public List<PhanCa> PhanCas { get; set; } = new();
+    public List<DanhGia> DanhGias { get; set; } = new();
+    public List<ThongBao> ThongBaos { get; set; } = new();
+    public List<BaoTri> BaoTris { get; set; } = new();
+    public List<ThuChi> ThuChis { get; set; } = new();
+    public List<NhatKy> NhatKys { get; set; } = new();
+    public List<CauHinh> CauHinhs { get; set; } = new();
 }

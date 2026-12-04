@@ -1,40 +1,36 @@
-@model List<RoleDefinition>
+@model List<VaiTro>
 @{
-    ViewData["Title"] = "Quản lý vai trò";
-    var accounts = ViewBag.Accounts as List<UserAccount> ?? new();
+    ViewData["Title"] = "Quản lý vai trò (VaiTro)";
+    var users = ViewBag.NguoiDungs as List<NguoiDung> ?? new();
+    var vtqs = ViewBag.VaiTroQuyens as List<VaiTroQuyen> ?? new();
 }
 
 <div class="row g-3">
     @foreach (var r in Model)
     {
-        var userCount = r.Role == UserRole.Guest ? 0 : accounts.Count(a => a.Role == r.Role);
+        var userCount = users.Count(u => u.VaiTroID == r.VaiTroID);
+        var permCount = vtqs.Count(vq => vq.VaiTroID == r.VaiTroID);
         <div class="col-md-6">
             <div class="card-clean p-4 h-100">
                 <div class="d-flex justify-content-between align-items-start mb-2">
                     <div>
-                        <span class="badge @r.Role.ToBadgeClass() mb-1">@r.Role</span>
-                        <h5 class="fw-bold mb-0">@r.DisplayName</h5>
+                        <span class="badge bg-dark mb-1">VaiTroID #@r.VaiTroID</span>
+                        <h5 class="fw-bold mb-0">@r.TenVaiTro</h5>
                     </div>
-                    <span class="badge badge-soft-info">@(r.Role == UserRole.Guest ? "Không cần tài khoản" : $"{userCount} tài khoản")</span>
+                    <div class="text-end">
+                        <span class="badge badge-soft-info">@userCount tài khoản</span>
+                        <span class="badge badge-soft-success">@permCount quyền</span>
+                    </div>
                 </div>
-                <p class="small text-muted mb-3">@r.Description</p>
-                <div class="small mb-3">
-                    <strong>Số quyền được gán:</strong> @r.Permissions.Count quyền
-                </div>
-
-                <form asp-action="SaveRole" method="post" class="border-top pt-3">
-                    <input type="hidden" name="role" value="@r.Role" />
+                <form asp-action="SaveRole" method="post" class="mt-3">
+                    <input type="hidden" name="vaiTroId" value="@r.VaiTroID" />
                     <div class="mb-2">
-                        <label class="form-label small fw-semibold mb-1">Tên hiển thị</label>
-                        <input name="displayName" class="form-control form-control-sm" value="@r.DisplayName" required />
+                        <label class="form-label small fw-semibold">Mô tả (MoTa)</label>
+                        <input name="moTa" class="form-control form-control-sm" value="@r.MoTa" />
                     </div>
-                    <div class="mb-2">
-                        <label class="form-label small fw-semibold mb-1">Mô tả vai trò</label>
-                        <textarea name="description" class="form-control form-control-sm" rows="2">@r.Description</textarea>
-                    </div>
-                    <div class="d-flex justify-content-between align-items-center mt-2">
-                        <a asp-action="Permissions" class="btn btn-sm btn-outline-primary">Cấu hình quyền</a>
-                        <button type="submit" class="btn btn-sm btn-gp">Lưu vai trò</button>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <a asp-action="Permissions" class="btn btn-sm btn-outline-primary">Cấu hình VaiTro_Quyen</a>
+                        <button type="submit" class="btn btn-sm btn-gp">Lưu mô tả</button>
                     </div>
                 </form>
             </div>

@@ -1,65 +1,67 @@
-@model List<ExtraService>
+@model List<DichVu>
 @{
-    ViewData["Title"] = "Quản lý dịch vụ";
+    ViewData["Title"] = "Quản lý dịch vụ (DichVu)";
+    var stockMap = ViewBag.StockMap as Dictionary<int, int> ?? new();
 }
 
 <div class="card-clean p-4">
     <div class="d-flex justify-content-between align-items-center mb-3">
-        <h5 class="fw-bold mb-0">Danh mục dịch vụ đi kèm</h5>
-        <button type="button" class="btn btn-gp btn-sm fw-semibold" data-bs-toggle="modal" data-bs-target="#addServiceModal">+ Thêm dịch vụ</button>
+        <h5 class="fw-bold mb-0">Danh mục Dịch vụ & Hàng hóa</h5>
+        <div>
+            <a asp-action="Inventory" class="btn btn-sm btn-outline-primary me-2">📦 Nhập / Xuất kho</a>
+            <button type="button" class="btn btn-gp btn-sm fw-semibold" data-bs-toggle="modal" data-bs-target="#addDvModal">+ Thêm dịch vụ</button>
+        </div>
     </div>
 
     <div class="table-responsive">
         <table class="table align-middle mb-0">
             <thead class="table-light">
-                <tr>
-                    <th>Tên dịch vụ</th>
-                    <th>Phân loại</th>
-                    <th>Đơn vị</th>
-                    <th>Đơn giá</th>
-                    <th>Tồn kho</th>
-                    <th>Trạng thái</th>
-                    <th class="text-end">Thao tác</th>
-                </tr>
+                <tr><th>ID</th><th>Tên dịch vụ</th><th>Loại</th><th>Đơn vị</th><th>Đơn giá</th><th>Tồn kho (tính từ NhapXuatKho)</th><th>Trạng thái</th><th class="text-end">Sửa</th></tr>
             </thead>
             <tbody>
-                @foreach (var s in Model)
+                @foreach (var d in Model)
                 {
+                    int stock = stockMap.GetValueOrDefault(d.DichVuID);
                     <tr>
-                        <td class="fw-bold">@s.Name</td>
-                        <td><span class="badge badge-soft-info">@s.Category</span></td>
-                        <td>@s.Unit</td>
-                        <td class="fw-bold text-success">@s.Price.ToString("N0") đ</td>
-                        <td>@s.Stock</td>
-                        <td>
-                            <span class="badge @(s.IsActive ? "badge-soft-success" : "badge-soft-danger")">
-                                @(s.IsActive ? "Đang bán" : "Tạm ngưng")
-                            </span>
-                        </td>
+                        <td>#@d.DichVuID</td>
+                        <td class="fw-bold">@d.TenDichVu</td>
+                        <td><span class="badge badge-soft-info">@SqlLabelExtensions.LoaiDichVuLabel(d.LoaiDichVu)</span></td>
+                        <td>@d.DonViTinh</td>
+                        <td class="fw-bold text-success">@d.DonGia.ToString("N0") đ</td>
+                        <td>@(d.LoaiDichVu == LoaiDichVu.HangHoa ? $"{stock} {d.DonViTinh}" : "—")</td>
+                        <td><span class="badge @(d.TrangThai ? "badge-soft-success" : "badge-soft-danger")">@(d.TrangThai ? "Hoạt động" : "Ngưng")</span></td>
                         <td class="text-end">
-                            <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#editSvc-@s.Id">Sửa</button>
-                            <form asp-action="ToggleServiceStatus" method="post" class="d-inline">
-                                <input type="hidden" name="id" value="@s.Id" />
-                                <button type="submit" class="btn btn-sm btn-outline-secondary">@(s.IsActive ? "Tạm ngưng" : "Mở bán")</button>
+                            <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#editDv-@d.DichVuID">Sửa</button>
+                            <form asp-action="DeleteService" method="post" class="d-inline" onsubmit="return confirm('Xóa dịch vụ này? Dịch vụ đã có lịch sử đơn hoặc kho sẽ được ngừng.');">
+                                <input type="hidden" name="id" value="@d.DichVuID" />
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Xóa</button>
                             </form>
                         </td>
                     </tr>
 
-                    <div class="modal fade" id="editSvc-@s.Id" tabindex="-1">
+                    <div class="modal fade" id="editDv-@d.DichVuID" tabindex="-1">
                         <div class="modal-dialog">
                             <form asp-action="SaveService" method="post" class="modal-content">
                                 <div class="modal-header"><h6 class="modal-title fw-bold">Sửa dịch vụ</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
                                 <div class="modal-body">
-                                    <input type="hidden" name="Id" value="@s.Id" />
-                                    <input type="hidden" name="IsActive" value="@s.IsActive" />
-                                    <div class="mb-2"><label class="form-label small fw-semibold">Tên dịch vụ</label><input name="Name" class="form-control" value="@s.Name" required /></div>
+                                    <input type="hidden" name="DichVuID" value="@d.DichVuID" />
+                                    <div class="mb-2"><label class="form-label small fw-semibold">Tên dịch vụ</label><input name="TenDichVu" class="form-control" value="@d.TenDichVu" required /></div>
                                     <div class="row g-2 mb-2">
-                                        <div class="col-6"><label class="form-label small fw-semibold">Phân loại</label><input name="Category" class="form-control" value="@s.Category" required /></div>
-                                        <div class="col-6"><label class="form-label small fw-semibold">Đơn vị</label><input name="Unit" class="form-control" value="@s.Unit" required /></div>
+                                        <div class="col-6">
+                                            <label class="form-label small fw-semibold">Loại dịch vụ</label>
+                                            <select name="LoaiDichVu" class="form-select">
+                                                @foreach (var ld in LoaiDichVu.All)
+                                                {
+                                                    <option value="@ld" selected="@(ld == d.LoaiDichVu)">@SqlLabelExtensions.LoaiDichVuLabel(ld)</option>
+                                                }
+                                            </select>
+                                        </div>
+                                        <div class="col-6"><label class="form-label small fw-semibold">Đơn vị tính</label><input name="DonViTinh" class="form-control" value="@d.DonViTinh" required /></div>
                                     </div>
-                                    <div class="row g-2">
-                                        <div class="col-6"><label class="form-label small fw-semibold">Đơn giá</label><input type="number" name="Price" class="form-control" value="@s.Price" required /></div>
-                                        <div class="col-6"><label class="form-label small fw-semibold">Tồn kho</label><input type="number" name="Stock" class="form-control" value="@s.Stock" required /></div>
+                                    <div class="mb-2"><label class="form-label small fw-semibold">Đơn giá</label><input type="number" name="DonGia" class="form-control" value="@d.DonGia" required /></div>
+                                    <div class="form-check">
+                                        <input type="checkbox" name="TrangThai" value="true" class="form-check-input" checked="@d.TrangThai" />
+                                        <label class="form-check-label small">Đang kinh doanh</label>
                                     </div>
                                 </div>
                                 <div class="modal-footer"><button type="submit" class="btn btn-gp">Lưu</button></div>
@@ -72,23 +74,28 @@
     </div>
 </div>
 
-<div class="modal fade" id="addServiceModal" tabindex="-1">
+<div class="modal fade" id="addDvModal" tabindex="-1">
     <div class="modal-dialog">
         <form asp-action="SaveService" method="post" class="modal-content">
             <div class="modal-header"><h6 class="modal-title fw-bold">Thêm dịch vụ mới</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
             <div class="modal-body">
-                <input type="hidden" name="IsActive" value="true" />
-                <div class="mb-2"><label class="form-label small fw-semibold">Tên dịch vụ</label><input name="Name" class="form-control" required /></div>
+                <input type="hidden" name="TrangThai" value="true" />
+                <div class="mb-2"><label class="form-label small fw-semibold">Tên dịch vụ</label><input name="TenDichVu" class="form-control" required /></div>
                 <div class="row g-2 mb-2">
-                    <div class="col-6"><label class="form-label small fw-semibold">Phân loại</label><input name="Category" class="form-control" value="Đồ uống" required /></div>
-                    <div class="col-6"><label class="form-label small fw-semibold">Đơn vị</label><input name="Unit" class="form-control" value="Chai" required /></div>
+                    <div class="col-6">
+                        <label class="form-label small fw-semibold">Loại dịch vụ</label>
+                        <select name="LoaiDichVu" class="form-select">
+                            @foreach (var ld in LoaiDichVu.All)
+                            {
+                                <option value="@ld">@SqlLabelExtensions.LoaiDichVuLabel(ld)</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-6"><label class="form-label small fw-semibold">Đơn vị tính</label><input name="DonViTinh" class="form-control" value="Chai" required /></div>
                 </div>
-                <div class="row g-2">
-                    <div class="col-6"><label class="form-label small fw-semibold">Đơn giá (đ)</label><input type="number" name="Price" class="form-control" value="20000" required /></div>
-                    <div class="col-6"><label class="form-label small fw-semibold">Tồn kho</label><input type="number" name="Stock" class="form-control" value="50" required /></div>
-                </div>
+                <div class="mb-2"><label class="form-label small fw-semibold">Đơn giá (đ)</label><input type="number" name="DonGia" class="form-control" value="15000" required /></div>
             </div>
-            <div class="modal-footer"><button type="submit" class="btn btn-gp">Thêm mới</button></div>
+            <div class="modal-footer"><button type="submit" class="btn btn-gp">Thêm</button></div>
         </form>
     </div>
 </div>

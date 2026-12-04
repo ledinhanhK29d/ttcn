@@ -1,47 +1,83 @@
 @model StaffInvoicesViewModel
 @{
-    ViewData["Title"] = "Lập hóa đơn & Thu tiền";
+    ViewData["Title"] = "Hóa đơn, Thu tiền & Hoàn tiền";
+}
+
+@if (ViewBag.BillingError is string billingError)
+{
+    <div class="alert alert-warning" role="alert">@billingError</div>
+}
+@if (Model.PendingPayments.Count > 0)
+{
+    <div class="card-clean p-4 mb-4">
+        <h5 class="fw-bold mb-2">Giao dịch chờ xác nhận</h5>
+        <p class="small text-muted">Xác nhận sau khi đã đối chiếu khoản thu thực tế.</p>
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead><tr><th>Giao dịch</th><th>Đơn đặt</th><th>Số tiền</th><th>Phương thức</th><th class="text-end">Thao tác</th></tr></thead>
+                <tbody>
+                    @foreach (var payment in Model.PendingPayments)
+                    {
+                        <tr>
+                            <td>#@payment.ThanhToanID</td>
+                            <td>#@payment.DatSanID</td>
+                            <td>@payment.SoTien.ToString("N0") đ</td>
+                            <td>@SqlLabelExtensions.PhuongThucLabel(payment.PhuongThuc)</td>
+                            <td class="text-end">
+                                <form asp-action="ResolveCustomerPayment" method="post" class="d-inline">
+                                    <input type="hidden" name="paymentId" value="@payment.ThanhToanID" />
+                                    <button name="accepted" value="true" class="btn btn-sm btn-gp">Xác nhận đã thu</button>
+                                    <button name="accepted" value="false" class="btn btn-sm btn-outline-danger">Từ chối</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
 }
 
 <div class="card-clean p-4 mb-4">
-    <h5 class="fw-bold mb-3">Đơn đặt sân chờ lập hóa đơn / thu tiền còn lại</h5>
+    <h5 class="fw-bold mb-3">Đơn đặt sân cần lập Hóa đơn (HoaDon) / Thu phần còn lại</h5>
     <div class="table-responsive">
         <table class="table align-middle mb-0">
             <thead class="table-light">
                 <tr>
-                    <th>Mã đơn</th>
+                    <th>Đơn #</th>
                     <th>Khách hàng</th>
-                    <th>Sân bóng</th>
-                    <th>Tiền sân + Dịch vụ</th>
-                    <th>Đã cọc / trả</th>
+                    <th>Tiền sân + DV - Giảm</th>
+                    <th>Đã thu ròng</th>
                     <th>Còn phải thu</th>
-                    <th class="text-end">Lập hóa đơn & Thu tiền</th>
+                    <th class="text-end">Thao tác</th>
                 </tr>
             </thead>
             <tbody>
-                @if (!Model.ReadyForInvoiceBookings.Any())
+                @if (!Model.UnsettledBookings.Any())
                 {
-                    <tr><td colspan="7" class="text-center text-muted py-3">Tất cả đơn hoạt động đã được thanh toán đủ.</td></tr>
+                    <tr><td colspan="6" class="text-center text-muted py-3">@(ViewBag.BillingError is string ? "Chưa tải được dữ liệu hóa đơn." : "Không có đơn cần thu thêm.")</td></tr>
                 }
                 else
                 {
-                    @foreach (var b in Model.ReadyForInvoiceBookings)
+                    @foreach (var item in Model.UnsettledBookings)
                     {
-                        var pitch = Model.Pitches.FirstOrDefault(p => p.Id == b.PitchId);
                         <tr>
-                            <td class="fw-bold text-primary">@b.BookingCode</td>
-                            <td>@b.CustomerName</td>
-                            <td>@pitch?.Name</td>
-                            <td>@b.TotalAmount.ToString("N0") đ</td>
-                            <td class="text-success">@b.PaidAmount.ToString("N0") đ</td>
-                            <td class="fw-bold text-danger">@b.RemainingAmount.ToString("N0") đ</td>
+                            <td class="fw-bold text-primary">#@item.DatSan.DatSanID</td>
+                            <td>@item.TenKhachHang <div class="small text-muted">@item.EmailKhachHang</div></td>
+                            <td>
+                                <strong>@((item.HoaDon?.TongTien ?? item.TongCong).ToString("N0")) đ</strong>
+                                <div class="small text-muted">(@item.TongTienSan.ToString("N0") + @item.TongTienDichVu.ToString("N0") - @item.DatSan.TienGiam.ToString("N0"))</div>
+                            </td>
+                            <td class="text-success fw-semibold">@item.DaThuRong.ToString("N0") đ</td>
+                            <td class="text-danger fw-bold">@Math.Max(0, (item.HoaDon?.TongTien ?? item.TongCong) - item.DaThuRong).ToString("N0") đ</td>
                             <td class="text-end">
                                 <form asp-action="CreateOrSettleInvoice" method="post" class="d-inline-flex gap-1 align-items-center">
-                                    <input type="hidden" name="bookingId" value="@b.Id" />
-                                    <select name="paymentMethod" class="form-select form-select-sm" style="width: auto;">
-                                        <option value="Tiền mặt">Tiền mặt</option>
-                                        <option value="Chuyển khoản QR">Chuyển khoản QR</option>
-                                        <option value="Quẹt thẻ POS">Quẹt thẻ POS</option>
+                                    <input type="hidden" name="datSanId" value="@item.DatSan.DatSanID" />
+                                    <select name="phuongThuc" class="form-select form-select-sm" style="width: auto;">
+                                        @foreach (var pt in PhuongThucThanhToan.All)
+                                        {
+                                            <option value="@pt">@SqlLabelExtensions.PhuongThucLabel(pt)</option>
+                                        }
                                     </select>
                                     <button type="submit" class="btn btn-sm btn-gp text-nowrap">Xuất HĐ & Thu đủ</button>
                                 </form>
@@ -55,36 +91,75 @@
 </div>
 
 <div class="card-clean p-4">
-    <h5 class="fw-bold mb-3">Lịch sử hóa đơn đã lập</h5>
+    <h5 class="fw-bold mb-3">Danh sách Hóa đơn đã lập (HoaDon)</h5>
     <div class="table-responsive">
         <table class="table align-middle table-hover mb-0">
             <thead class="table-light">
                 <tr>
-                    <th>Số hóa đơn</th>
-                    <th>Mã đơn</th>
+                    <th>Hóa đơn #</th>
+                    <th>Đơn #</th>
                     <th>Khách hàng</th>
-                    <th>Sân</th>
-                    <th>Hình thức</th>
                     <th>Tổng tiền</th>
+                    <th>Đã thu ròng</th>
+                    <th>Trạng thái</th>
                     <th>Nhân viên lập</th>
-                    <th class="text-end">Xem</th>
+                    <th class="text-end">Chi tiết / Hoàn tiền</th>
                 </tr>
             </thead>
             <tbody>
-                @foreach (var inv in Model.Invoices)
+                @foreach (var (hd, sum, nv) in Model.Invoices)
                 {
+                    var refundable = sum.ThanhToans
+                        .Where(t => t.LoaiGiaoDich != LoaiGiaoDich.HoanTien && t.TrangThai == TrangThaiGiaoDich.ThanhCong)
+                        .Select(t => (Payment: t, Remaining: Math.Min(sum.DaThuRong, t.SoTien - sum.ThanhToans
+                            .Where(r => r.LoaiGiaoDich == LoaiGiaoDich.HoanTien && r.GiaoDichGocID == t.ThanhToanID && r.TrangThai == TrangThaiGiaoDich.ThanhCong)
+                            .Sum(r => r.SoTien))))
+                        .FirstOrDefault(t => t.Remaining > 0);
+                    var refundEligible = hd.TrangThai == TrangThaiHoaDon.DaHuy ? null : refundable.Payment;
                     <tr>
-                        <td class="fw-bold">@inv.InvoiceCode</td>
-                        <td>@inv.BookingCode</td>
-                        <td>@inv.CustomerName</td>
-                        <td>@inv.PitchName</td>
-                        <td><span class="badge badge-soft-info">@inv.PaymentMethod</span></td>
-                        <td class="fw-bold text-success">@inv.TotalAmount.ToString("N0") đ</td>
-                        <td class="small text-muted">@inv.IssuedByStaff • @inv.IssuedAt.ToString("dd/MM HH:mm")</td>
+                        <td class="fw-bold">#@hd.HoaDonID</td>
+                        <td>#@hd.DatSanID</td>
+                        <td>@sum.TenKhachHang</td>
+                        <td class="fw-bold text-success">@hd.TongTien.ToString("N0") đ</td>
+                        <td>@sum.DaThuRong.ToString("N0") đ</td>
+                        <td><span class="badge @SqlLabelExtensions.HoaDonStatusBadge(hd.TrangThai)">@SqlLabelExtensions.HoaDonStatusLabel(hd.TrangThai)</span></td>
+                        <td class="small text-muted">@nv • @hd.NgayLap.ToString("dd/MM HH:mm")</td>
                         <td class="text-end">
-                            <a asp-action="InvoiceDetails" asp-route-id="@inv.Id" class="btn btn-sm btn-outline-primary">In / Chi tiết</a>
+                            <a asp-action="InvoiceDetails" asp-route-id="@hd.HoaDonID" class="btn btn-sm btn-outline-primary">In HĐ</a>
+                            @if (refundEligible != null && sum.DaThuRong > 0)
+                            {
+                                <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#refundModal-@hd.HoaDonID">Hoàn tiền</button>
+                            }
                         </td>
                     </tr>
+
+                    @if (refundEligible != null && sum.DaThuRong > 0)
+                    {
+                        <div class="modal fade" id="refundModal-@hd.HoaDonID" tabindex="-1">
+                            <div class="modal-dialog">
+                                <form asp-action="RefundPayment" method="post" class="modal-content">
+                                    <input type="hidden" name="requestId" value="@Guid.NewGuid()" />
+                                    <div class="modal-header"><h6 class="modal-title fw-bold">Hoàn tiền (ThanhToan - HoanTien)</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                                    <div class="modal-body">
+                                        <input type="hidden" name="datSanId" value="@hd.DatSanID" />
+                                        <input type="hidden" name="giaoDichGocId" value="@refundEligible.ThanhToanID" />
+                                        <p class="small">Giao dịch gốc #@refundEligible.ThanhToanID • Tối đa hoàn: <strong>@refundable.Remaining.ToString("N0") đ</strong></p>
+                                        <div class="mb-2"><label class="form-label small fw-semibold">Số tiền hoàn</label><input type="number" name="soTien" class="form-control" min="0.01" step="0.01" max="@refundable.Remaining.ToString(System.Globalization.CultureInfo.InvariantCulture)" required /></div>
+                                        <div class="mb-2">
+                                            <label class="form-label small fw-semibold">Phương thức hoàn</label>
+                                            <select name="phuongThuc" class="form-select">
+                                                @foreach (var pt in PhuongThucThanhToan.All)
+                                                {
+                                                    <option value="@pt">@SqlLabelExtensions.PhuongThucLabel(pt)</option>
+                                                }
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div class="modal-footer"><button type="submit" class="btn btn-danger">Xác nhận hoàn tiền</button></div>
+                                </form>
+                            </div>
+                        </div>
+                    }
                 }
             </tbody>
         </table>

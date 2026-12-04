@@ -1,87 +1,88 @@
-@model List<Booking>
+@model List<BookingSummaryItem>
 @{
-    ViewData["Title"] = "Quản lý dịch vụ phát sinh";
-    var pitches = ViewBag.Pitches as List<Pitch> ?? new();
-    var slots = ViewBag.Slots as List<TimeSlotPrice> ?? new();
-    var services = ViewBag.Services as List<ExtraService> ?? new();
+    ViewData["Title"] = "Dịch vụ phát sinh & Xuất kho";
+    var servicesWithStock = ViewBag.DichVus as List<(DichVu DichVu, int Stock)> ?? new();
 }
 
 <div class="row g-4">
     <div class="col-lg-5">
         <div class="card-clean p-4">
-            <h5 class="fw-bold mb-3">Ghi nhận dịch vụ phát sinh tại sân</h5>
+            <h5 class="fw-bold mb-2">Ghi nhận dịch vụ phát sinh (ChiTietDichVu)</h5>
+            <p class="small text-muted mb-3">Nếu là Hàng hóa, hệ thống tự động lập phiếu <code>Xuat</code> trong <code>NhapXuatKho</code> và kiểm tra tồn kho không âm.</p>
             <form asp-action="AddBookingService" method="post">
                 <div class="mb-3">
-                    <label class="form-label fw-semibold">Chọn đơn đang sử dụng / đã xác nhận</label>
-                    <select name="bookingId" class="form-select" required>
-                        @foreach (var b in Model)
+                    <label class="form-label small fw-semibold">Chọn đơn đang hoạt động</label>
+                    <select name="datSanId" class="form-select" required>
+                        @foreach (var item in Model)
                         {
-                            var p = pitches.FirstOrDefault(x => x.Id == b.PitchId);
-                            <option value="@b.Id">@b.BookingCode — @p?.Name (@b.CustomerName) [@b.Status.ToVietnamese()]</option>
+                            var first = item.ChiTiets.FirstOrDefault();
+                            <option value="@item.DatSan.DatSanID">Đơn #@item.DatSan.DatSanID — @first.San?.TenSan (@item.TenKhachHang)</option>
                         }
                     </select>
                 </div>
                 <div class="mb-3">
-                    <label class="form-label fw-semibold">Dịch vụ / Nước uống / Dụng cụ</label>
-                    <select name="serviceId" class="form-select" required>
-                        @foreach (var s in services)
+                    <label class="form-label small fw-semibold">Dịch vụ</label>
+                    <select name="dichVuId" class="form-select" required>
+                        @foreach (var (dv, stock) in servicesWithStock)
                         {
-                            <option value="@s.Id">@s.Name — @s.Price.ToString("N0") đ / @s.Unit (Tồn: @s.Stock)</option>
+                            <option value="@dv.DichVuID">@dv.TenDichVu — @dv.DonGia.ToString("N0") đ/@dv.DonViTinh @(dv.LoaiDichVu == LoaiDichVu.HangHoa ? $"(Tồn: {stock})" : "")</option>
                         }
                     </select>
                 </div>
                 <div class="mb-3">
-                    <label class="form-label fw-semibold">Số lượng</label>
-                    <input type="number" name="quantity" class="form-control" value="1" min="1" max="50" required />
+                    <label class="form-label small fw-semibold">Số lượng</label>
+                    <input type="number" name="soLuong" class="form-control" value="1" min="1" max="50" required />
                 </div>
-                <button type="submit" class="btn btn-gp w-100 fw-semibold">+ Thêm dịch vụ vào hóa đơn</button>
+                <button type="submit" class="btn btn-gp w-100 fw-semibold">+ Thêm & Cung cấp ngay</button>
             </form>
         </div>
     </div>
 
     <div class="col-lg-7">
         <div class="card-clean p-4">
-            <h5 class="fw-bold mb-3">Chi tiết dịch vụ các đơn đang hoạt động</h5>
-            @if (!Model.Any())
+            <h5 class="fw-bold mb-3">Dịch vụ theo các đơn đang sử dụng / đã xác nhận</h5>
+            @foreach (var item in Model)
             {
-                <p class="text-muted">Không có đơn nào đang hoạt động.</p>
-            }
-            else
-            {
-                @foreach (var b in Model)
-                {
-                    var p = pitches.FirstOrDefault(x => x.Id == b.PitchId);
-                    var sl = slots.FirstOrDefault(x => x.Id == b.TimeSlotId);
-                    <div class="border rounded-3 p-3 mb-3">
-                        <div class="d-flex justify-content-between align-items-center mb-2">
-                            <div>
-                                <strong class="text-primary">@b.BookingCode</strong> — <strong>@p?.Name</strong> (@sl?.TimeRange)
-                                <div class="small text-muted">Khách: @b.CustomerName</div>
-                            </div>
-                            <span class="badge @b.Status.ToBadgeClass()">@b.Status.ToVietnamese()</span>
+                <div class="border rounded-3 p-3 mb-3">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <div>
+                            <strong class="text-primary">Đơn #@item.DatSan.DatSanID</strong> — @item.TenKhachHang
+                            <div class="small text-muted">@string.Join(", ", item.ChiTiets.Select(c => $"{c.San.TenSan} ({c.ChiTiet.BatDau:dd/MM HH:mm})"))</div>
                         </div>
-                        @if (b.Services.Any())
-                        {
-                            <ul class="list-unstyled small mb-2">
-                                @foreach (var item in b.Services)
-                                {
-                                    <li class="d-flex justify-content-between">
-                                        <span>• @item.ServiceName x @item.Quantity @item.Unit</span>
-                                        <strong>@item.LineTotal.ToString("N0") đ</strong>
-                                    </li>
-                                }
-                            </ul>
-                        }
-                        else
-                        {
-                            <div class="small text-muted mb-2">Chưa gọi dịch vụ phát sinh.</div>
-                        }
-                        <div class="border-top pt-2 d-flex justify-content-between small">
-                            <span>Tổng dịch vụ: <strong>@b.ServicesTotal.ToString("N0") đ</strong></span>
-                            <span>Tổng đơn: <strong class="text-success">@b.TotalAmount.ToString("N0") đ</strong></span>
-                        </div>
+                        <span class="badge @SqlLabelExtensions.DatSanStatusBadge(item.DatSan.TrangThai)">@SqlLabelExtensions.DatSanStatusLabel(item.DatSan.TrangThai)</span>
                     </div>
-                }
+                    @if (!item.DichVus.Any())
+                    {
+                        <div class="small text-muted">Chưa có dịch vụ.</div>
+                    }
+                    else
+                    {
+                        <table class="table table-sm mb-0">
+                            <tbody>
+                                @foreach (var (ctdv, dv) in item.DichVus)
+                                {
+                                    <tr>
+                                        <td>@dv.TenDichVu x @ctdv.SoLuong @dv.DonViTinh</td>
+                                        <td class="text-end fw-semibold">@ctdv.ThanhTien.ToString("N0") đ</td>
+                                        <td class="text-end">
+                                            @if (ctdv.TrangThai == TrangThaiChiTietDichVu.DaDat)
+                                            {
+                                                <form asp-action="ProvideService" method="post" class="d-inline">
+                                                    <input type="hidden" name="chiTietDichVuId" value="@ctdv.ChiTietDichVuID" />
+                                                    <button type="submit" class="btn btn-sm btn-outline-success py-0">Giao & Xuất kho</button>
+                                                </form>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge badge-soft-success">@ctdv.TrangThai</span>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    }
+                </div>
             }
         </div>
     </div>

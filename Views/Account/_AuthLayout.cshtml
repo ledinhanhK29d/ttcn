@@ -1,0 +1,117 @@
+@inject QuanLySanBongService Db
+@{
+    var activeTab = ViewData["AuthTab"]?.ToString() ?? "login";
+    var siteName = Db.GetConfig("TEN_WEBSITE", "SÂN BÓNG");
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - @siteName</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <div class="auth-split">
+        <!-- Left Stadium / Passion Hero -->
+        <section class="auth-hero">
+            <svg class="auth-hero-watermark" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <circle cx="100" cy="100" r="88" stroke="#84cc16" stroke-width="4" />
+                <polygon points="100,58 138,85 123,130 77,130 62,85" stroke="#84cc16" stroke-width="4" />
+                <line x1="100" y1="12" x2="100" y2="58" stroke="#84cc16" stroke-width="3" />
+                <line x1="184" y1="72" x2="138" y2="85" stroke="#84cc16" stroke-width="3" />
+                <line x1="152" y1="171" x2="123" y2="130" stroke="#84cc16" stroke-width="3" />
+                <line x1="48" y1="171" x2="77" y2="130" stroke="#84cc16" stroke-width="3" />
+                <line x1="16" y1="72" x2="62" y2="85" stroke="#84cc16" stroke-width="3" />
+            </svg>
+
+            <div>
+                <a asp-controller="Home" asp-action="Index" class="auth-brand">
+                    <svg width="42" height="42" viewBox="0 0 42 42" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <polygon points="21,2 38,11.5 38,30.5 21,40 4,30.5 4,11.5" stroke="#84cc16" stroke-width="2.4" fill="rgba(132,204,22,0.08)" />
+                        <circle cx="21" cy="21" r="10.5" stroke="#84cc16" stroke-width="1.8" />
+                        <polygon points="21,15.5 26.2,19.3 24.2,25.5 17.8,25.5 15.8,19.3" stroke="#84cc16" stroke-width="1.6" />
+                    </svg>
+                    <div>
+                        <div class="auth-brand-title">SÂN BÓNG</div>
+                        <div class="auth-brand-sub">QUẢN LÝ &amp; KẾT NỐI</div>
+                    </div>
+                </a>
+            </div>
+
+            <div class="my-auto py-4 position-relative" style="z-index: 2;">
+                <div class="auth-eyebrow">
+                    <span class="auth-eyebrow-dot"></span>
+                    <span>SÂN CHƠI CỦA BẠN</span>
+                </div>
+                <h1 class="auth-headline">
+                    Mỗi trận đấu<br />
+                    bắt đầu từ <span class="auth-headline-accent">đam<br />mê.</span>
+                </h1>
+                <p class="auth-hero-desc mb-0">
+                    Đặt sân nhanh chóng, theo dõi giải đấu và kết nối cùng cộng đồng bóng đá của bạn.
+                </p>
+            </div>
+
+            <div class="auth-features">
+                <div>
+                    <div class="auth-feature-num">01</div>
+                    <div class="auth-feature-text">Đặt sân<br />chủ động</div>
+                </div>
+                <div>
+                    <div class="auth-feature-num">02</div>
+                    <div class="auth-feature-text">Bảng giá<br />minh bạch</div>
+                </div>
+                <div>
+                    <div class="auth-feature-num">03</div>
+                    <div class="auth-feature-text">Cộng đồng<br />đam mê</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Right Form Panel -->
+        <section class="auth-panel">
+            <div class="auth-form-wrap">
+                <a asp-controller="Home" asp-action="Index" class="auth-back-link">
+                    <span>←</span>
+                    <span>Về trang chủ</span>
+                </a>
+
+                <div class="auth-panel-kicker">@ViewData["AuthKicker"]</div>
+                <h2 class="fw-bold mb-1" style="letter-spacing: -0.02em;">@ViewData["AuthHeading"]</h2>
+                <p class="text-muted small mb-4">@ViewData["AuthSubtitle"]</p>
+
+                <!-- Segmented Switcher -->
+                <div class="auth-tabs">
+                    <a asp-controller="Account" asp-action="Login" class="auth-tab @(activeTab == "login" ? "active" : "")">Đăng nhập</a>
+                    <a asp-controller="Account" asp-action="Register" class="auth-tab @(activeTab == "register" ? "active" : "")">Đăng ký</a>
+                </div>
+
+                @RenderBody()
+
+                <div class="auth-shield-note">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#65a30d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                        <path d="m9 12 2 2 4-4" />
+                    </svg>
+                    <span>Thông tin của bạn luôn được bảo vệ</span>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        function togglePasswordInput(inputId, btn) {
+            const input = document.getElementById(inputId);
+            if (!input) return;
+            const isHidden = input.type === 'password';
+            input.type = isHidden ? 'text' : 'password';
+            btn.style.color = isHidden ? '#65a30d' : '#94a3b8';
+        }
+    </script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

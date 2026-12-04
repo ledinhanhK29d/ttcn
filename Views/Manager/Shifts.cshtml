@@ -1,0 +1,173 @@
+@model ManagerShiftsViewModel
+@{
+    ViewData["Title"] = "Bảng phân ca làm việc";
+    var monday = Model.WeekStartDate.Date;
+    var sunday = monday.AddDays(6);
+    var prevWeek = monday.AddDays(-7).ToString("yyyy-MM-dd");
+    var nextWeek = monday.AddDays(7).ToString("yyyy-MM-dd");
+    var days = Enumerable.Range(0, 7).Select(i => monday.AddDays(i)).ToList();
+    string[] thuLabels = { "Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7", "Chủ nhật" };
+}
+
+<div class="card-clean p-4 mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+        <div>
+            <h5 class="fw-bold mb-1">Bảng phân ca làm việc tuần</h5>
+            <div class="small text-muted">
+                Tuần từ <strong>@monday.ToString("dd/MM/yyyy")</strong> đến <strong>@sunday.ToString("dd/MM/yyyy")</strong>
+                • Hiển thị đầy đủ Họ tên, Email và Số điện thoại nhân viên
+            </div>
+        </div>
+
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <a asp-action="Shifts" asp-route-weekDate="@prevWeek" class="btn btn-sm btn-outline-secondary">‹ Tuần trước</a>
+            <form method="get" asp-action="Shifts" class="d-inline-flex gap-1 align-items-center">
+                <input type="date" name="weekDate" value="@monday.ToString("yyyy-MM-dd")" class="form-control form-control-sm" style="width: auto;" />
+                <button type="submit" class="btn btn-sm btn-gp">Xem tuần</button>
+            </form>
+            <a asp-action="Shifts" asp-route-weekDate="@nextWeek" class="btn btn-sm btn-outline-secondary">Tuần sau ›</a>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-bordered align-top mb-0" style="min-width: 1120px;">
+            <thead class="table-light text-center">
+                <tr>
+                    <th style="width: 150px;" class="align-middle text-start">Buổi làm (CaLam)</th>
+                    @for (int i = 0; i < days.Count; i++)
+                    {
+                        var d = days[i];
+                        <th style="width: 13%;">
+                            <div class="fw-bold">@thuLabels[i]</div>
+                            <div class="small fw-normal text-muted">@d.ToString("dd/MM/yyyy")</div>
+                        </th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var ca in Model.CaLams)
+                {
+                    <tr>
+                        <td class="bg-light align-middle">
+                            <div class="fw-bold text-dark">@ca.TenCa</div>
+                            <div class="small text-muted"><code>@ca.TimeRange</code></div>
+                        </td>
+                        @for (int i = 0; i < days.Count; i++)
+                        {
+                            var day = days[i];
+                            var cellShifts = Model.PhanCas
+                                .Where(x => x.CaLam.CaLamID == ca.CaLamID && x.PhanCa.NgayLam.Date == day)
+                                .ToList();
+
+                            <td class="p-2" style="background-color: #fcfcfd;">
+                                @if (!cellShifts.Any())
+                                {
+                                    <div class="text-center text-muted small py-2 mb-2 border border-dashed rounded" style="font-size: 0.76rem;">
+                                        Chưa có nhân viên
+                                    </div>
+                                }
+                                else
+                                {
+                                    @foreach (var (pc, nv, _) in cellShifts)
+                                    {
+                                        <div class="border rounded-3 bg-white p-2 mb-2 shadow-sm">
+                                            <div class="fw-bold text-dark small mb-1">@nv.HoTen</div>
+                                            <div class="text-muted" style="font-size: 0.74rem; word-break: break-all;">
+                                                ✉️ @nv.Email
+                                            </div>
+                                            <div class="text-muted mb-2" style="font-size: 0.74rem;">
+                                                📞 @(string.IsNullOrWhiteSpace(nv.SoDienThoai) ? "Chưa có SĐT" : nv.SoDienThoai)
+                                            </div>
+
+                                            <form asp-action="ReplaceShiftStaff" method="post" class="d-grid gap-1 mb-1">
+                                                <input type="hidden" name="phanCaId" value="@pc.PhanCaID" />
+                                                <input type="hidden" name="weekDate" value="@monday.ToString("yyyy-MM-dd")" />
+                                                <select name="replacementId" aria-label="Nhân viên thay thế" class="form-select form-select-sm" required>
+                                                    <option value="">Chọn người thay</option>
+                                                    @foreach (var replacement in Model.StaffMembers.Where(u => u.NguoiDungID != nv.NguoiDungID))
+                                                    {
+                                                        <option value="@replacement.NguoiDungID">@replacement.HoTen</option>
+                                                    }
+                                                </select>
+                                                <button type="submit" class="btn btn-sm btn-outline-primary">Thay nhân viên</button>
+                                            </form>
+                                            <form asp-action="RemoveShiftStaff" method="post" class="d-grid" onsubmit="return confirm('Xóa nhân viên khỏi ca làm này?');">
+                                                <input type="hidden" name="phanCaId" value="@pc.PhanCaID" />
+                                                <input type="hidden" name="weekDate" value="@monday.ToString("yyyy-MM-dd")" />
+                                                <button type="submit" class="btn btn-sm btn-outline-danger">Xóa khỏi ca</button>
+                                            </form>
+                                        </div>
+                                    }
+                                }
+
+                                <button type="button"
+                                        class="btn btn-sm btn-outline-success w-100 py-1"
+                                        style="font-size: 0.75rem;"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#assignModal"
+                                        data-ca-id="@ca.CaLamID"
+                                        data-ca-name="@ca.TenCa (@ca.TimeRange)"
+                                        data-date="@day.ToString("yyyy-MM-dd")"
+                                        data-date-label="@thuLabels[i] (@day.ToString("dd/MM/yyyy"))">
+                                    + Phân ca
+                                </button>
+                            </td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Modal Phân ca nhanh cho ô được chọn -->
+<div class="modal fade" id="assignModal" tabindex="-1">
+    <div class="modal-dialog">
+        <form asp-action="AssignPhanCa" method="post" class="modal-content">
+            <div class="modal-header">
+                <h6 class="modal-title fw-bold">Phân ca làm việc</h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" name="weekDate" value="@monday.ToString("yyyy-MM-dd")" />
+                <input type="hidden" name="caLamId" id="modalCaLamId" />
+                <input type="hidden" name="ngayLam" id="modalNgayLam" />
+
+                <div class="p-2 rounded bg-light small mb-3">
+                    <div>Buổi làm: <strong id="modalCaLabel"></strong></div>
+                    <div>Ngày làm: <strong id="modalDateLabel"></strong></div>
+                </div>
+
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold">Chọn nhân viên</label>
+                    <select name="nhanVienId" class="form-select" required>
+                        @foreach (var nv in Model.StaffMembers)
+                        {
+                            <option value="@nv.NguoiDungID">
+                                @nv.HoTen — @nv.Email (@(string.IsNullOrWhiteSpace(nv.SoDienThoai) ? "Chưa có SĐT" : nv.SoDienThoai))
+                            </option>
+                        }
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="submit" class="btn btn-gp">Lưu phân ca</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    (function () {
+        const assignModal = document.getElementById('assignModal');
+        assignModal.addEventListener('show.bs.modal', function (event) {
+            const btn = event.relatedTarget;
+            document.getElementById('modalCaLamId').value = btn.dataset.caId;
+            document.getElementById('modalNgayLam').value = btn.dataset.date;
+            document.getElementById('modalCaLabel').textContent = btn.dataset.caName;
+            document.getElementById('modalDateLabel').textContent = btn.dataset.dateLabel;
+        });
+    })();
+</script>
+}

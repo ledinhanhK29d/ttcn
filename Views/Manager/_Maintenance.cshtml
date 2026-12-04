@@ -1,0 +1,72 @@
+@model List<BaoTri>
+@{
+    var sans = ViewBag.SanBongs as List<SanBong> ?? new();
+}
+
+<div class="row g-4 mt-1" id="maintenance">
+    <div class="col-lg-4">
+        <div class="card-clean p-4">
+            <h5 class="fw-bold mb-3">Lập lịch bảo trì sân</h5>
+            <form asp-action="CreateBaoTri" method="post">
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold">Sân bóng</label>
+                    <select name="SanID" class="form-select" required>
+                        <option value="">Chọn sân</option>
+                        @foreach (var s in sans)
+                        {
+                            <option value="@s.SanID">@s.TenSan (@SqlLabelExtensions.SanStatusLabel(s.TrangThai))</option>
+                        }
+                    </select>
+                </div>
+                <div class="mb-2"><label class="form-label small fw-semibold">Bắt đầu</label><input type="datetime-local" name="BatDau" class="form-control" required /></div>
+                <div class="mb-2"><label class="form-label small fw-semibold">Kết thúc</label><input type="datetime-local" name="KetThuc" class="form-control" required /></div>
+                <div class="mb-2"><label class="form-label small fw-semibold">Lý do bảo trì</label><textarea name="LyDo" class="form-control" rows="2" required></textarea></div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Trạng thái</label>
+                    <select name="TrangThai" class="form-select">
+                        <option value="@TrangThaiBaoTri.DuKien">Dự kiến (DuKien)</option>
+                        <option value="@TrangThaiBaoTri.DangBaoTri">Đang bảo trì ngay (DangBaoTri)</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-gp w-100 fw-semibold">Tạo phiếu bảo trì</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-8">
+        <div class="card-clean p-4">
+            <h5 class="fw-bold mb-3">Danh sách lịch bảo trì (BaoTri)</h5>
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead class="table-light">
+                        <tr><th>Sân</th><th>Thời gian</th><th>Lý do</th><th>Trạng thái</th><th class="text-end">Cập nhật</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var b in Model)
+                        {
+                            var san = sans.FirstOrDefault(s => s.SanID == b.SanID);
+                            <tr>
+                                <td class="fw-bold">@san?.TenSan</td>
+                                <td class="small">@b.BatDau.ToString("dd/MM/yyyy HH:mm") → @b.KetThuc.ToString("dd/MM/yyyy HH:mm")</td>
+                                <td>@b.LyDo</td>
+                                <td><span class="badge @SqlLabelExtensions.BaoTriStatusBadge(b.TrangThai)">@SqlLabelExtensions.BaoTriStatusLabel(b.TrangThai)</span></td>
+                                <td class="text-end">
+                                    <form asp-action="UpdateBaoTriStatus" method="post" class="d-inline-flex gap-1">
+                                        <input type="hidden" name="baoTriId" value="@b.BaoTriID" />
+                                        <select name="status" class="form-select form-select-sm" style="width: auto;">
+                                            @foreach (var st in TrangThaiBaoTri.All)
+                                            {
+                                                <option value="@st" selected="@(b.TrangThai == st)">@SqlLabelExtensions.BaoTriStatusLabel(st)</option>
+                                            }
+                                        </select>
+                                        <button type="submit" class="btn btn-sm btn-outline-primary">Lưu</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

@@ -8,137 +8,126 @@ namespace SanBongMVC.Controllers;
 [RoleAuthorize(UserRole.Manager)]
 public class ManagerController : Controller
 {
-    private readonly MockDataService _data;
+    private readonly QuanLySanBongService _db;
+    private readonly UserContextService _userContext;
 
-    public ManagerController(MockDataService data)
+    public ManagerController(QuanLySanBongService db, UserContextService userContext)
     {
-        _data = data;
+        _db = db;
+        _userContext = userContext;
     }
 
-    // 1. Quản lý sân bóng
+    private int ManagerId => (_userContext.CurrentUser ?? throw new InvalidOperationException("Yêu cầu đăng nhập.")).NguoiDungID;
+
+    // 1. SanBong
     [HttpGet]
     public IActionResult Pitches()
     {
-        ViewBag.PitchTypes = _data.PitchTypes.ToList();
-        return View(_data.Pitches.OrderBy(p => p.Id).ToList());
+        ViewBag.LoaiSans = _db.LoaiSans.ToList();
+        ViewBag.BaoTris = _db.BaoTris.OrderByDescending(b => b.BatDau).ToList();
+        return View(_db.SanBongs.OrderBy(s => s.SanID).ToList());
     }
 
     [HttpPost]
-    public IActionResult SavePitch(Pitch model)
+    public IActionResult SavePitch(SanBong model)
     {
-        _data.SavePitch(model);
-        TempData["Success"] = $"Đã lưu thông tin sân {model.Name}.";
+        _db.SaveSanBong(model, ManagerId);
+        TempData["Success"] = $"Đã lưu thông tin {model.TenSan}.";
         return RedirectToAction(nameof(Pitches));
     }
 
     [HttpPost]
     public IActionResult DeletePitch(int id)
     {
-        var res = _data.DeletePitch(id);
+        var res = _db.DeleteSanBong(id, ManagerId);
         TempData[res.Success ? "Success" : "Error"] = res.Message;
         return RedirectToAction(nameof(Pitches));
     }
 
-    // 2. Quản lý loại sân
     [HttpGet]
-    public IActionResult PitchTypes()
+    public IActionResult TimeSlotPrices(int? sanId, byte? thu, Guid? edit)
     {
-        ViewBag.Pitches = _data.Pitches.ToList();
-        return View(_data.PitchTypes.OrderBy(t => t.Id).ToList());
+        var pitches = _db.SanBongs.OrderBy(p => p.TenSan).ToList();
+        var selected = sanId.HasValue ? pitches.Find(p => p.SanID == sanId.Value) : pitches.FirstOrDefault();
+        if (sanId.HasValue && selected is null)
+            return NotFound();
+
+        var rules = selected is null ? new List<PitchRateRule>() : _db.GetPitchRates(selected.SanID);
+        var defaults = _db.BangGias.Where(p => p.LoaiSanID == selected?.LoaiSanID && (!thu.HasValue || p.ThuTrongTuan == thu))
+            .Join(_db.KhungGios, p => p.KhungGioID, slot => slot.KhungGioID, (p, slot) => (Price: p, Slot: slot))
+            .OrderBy(p => p.Slot.GioBatDau).ThenBy(p => p.Price.ThuTrongTuan).ThenByDescending(p => p.Price.TuNgay).ToList();
+        return View(new ManagerPitchPricesViewModel
+        {
+            Pitches = pitches,
+            SelectedPitch = selected,
+            Weekday = thu,
+            EditingRule = rules.Find(r => r.Id == edit),
+            Rules = rules.Where(r => !thu.HasValue || r.Weekday is null || r.Weekday == thu)
+                .OrderBy(r => r.Start).ThenBy(r => r.Weekday).ThenBy(r => r.EffectiveFrom).ToList(),
+            DefaultRates = defaults
+        });
     }
 
     [HttpPost]
-    public IActionResult SavePitchType(PitchType model)
+    public IActionResult SavePitchRate(int sanId, byte? thu, PitchRateRule model)
     {
-        _data.SavePitchType(model);
-        TempData["Success"] = $"Đã lưu loại sân {model.Name}.";
-        return RedirectToAction(nameof(PitchTypes));
+        var result = ModelState.IsValid ? _db.SavePitchRate(sanId, model, ManagerId)
+            : (Success: false, Message: "Kiểm tra dữ liệu khung giờ và đơn giá.");
+        TempData[result.Success ? "Success" : "Error"] = result.Message;
+        return RedirectToAction(nameof(TimeSlotPrices), new { sanId, thu, edit = !result.Success && model.Id != Guid.Empty ? model.Id : (Guid?)null });
     }
 
     [HttpPost]
-    public IActionResult DeletePitchType(int id)
+    public IActionResult DeletePitchRate(int sanId, Guid ruleId, byte? thu)
     {
-        var res = _data.DeletePitchType(id);
-        TempData[res.Success ? "Success" : "Error"] = res.Message;
-        return RedirectToAction(nameof(PitchTypes));
+        var result = _db.DeletePitchRate(sanId, ruleId, ManagerId);
+        TempData[result.Success ? "Success" : "Error"] = result.Message;
+        return RedirectToAction(nameof(TimeSlotPrices), new { sanId, thu });
     }
-
-    // 3. Quản lý khung giờ và bảng giá
+    // 4. DatSan & DatSanDinhKy
     [HttpGet]
-    public IActionResult TimeSlotPrices(int? pitchTypeId)
+    public IActionResult AllBookings(string? status, string? keyword)
     {
-        ViewBag.PitchTypes = _data.PitchTypes.ToList();
-        ViewBag.FilterPitchTypeId = pitchTypeId;
-        var list = _data.TimeSlotPrices
-            .Where(s => !pitchTypeId.HasValue || s.PitchTypeId == pitchTypeId.Value)
-            .OrderBy(s => s.PitchTypeId)
-            .ThenBy(s => s.StartHour)
-            .ToList();
-        return View(list);
-    }
-
-    [HttpPost]
-    public IActionResult SaveTimeSlotPrice(TimeSlotPrice model)
-    {
-        _data.SaveTimeSlotPrice(model);
-        TempData["Success"] = $"Đã lưu khung giờ {model.SlotName} ({model.TimeRange}).";
-        return RedirectToAction(nameof(TimeSlotPrices), new { pitchTypeId = model.PitchTypeId });
-    }
-
-    [HttpPost]
-    public IActionResult DeleteTimeSlotPrice(int id)
-    {
-        _data.DeleteTimeSlotPrice(id);
-        TempData["Success"] = "Đã xóa khung giờ giá.";
-        return RedirectToAction(nameof(TimeSlotPrices));
-    }
-
-    // 4. Quản lý đơn đặt sân
-    [HttpGet]
-    public IActionResult AllBookings(BookingStatus? status, string? keyword)
-    {
-        ViewBag.Pitches = _data.Pitches.ToList();
-        ViewBag.Slots = _data.TimeSlotPrices.ToList();
         ViewBag.FilterStatus = status;
         ViewBag.Keyword = keyword;
+        ViewBag.RecurringCount = _db.DatSanDinhKys.Count;
 
-        var query = _data.Bookings.AsEnumerable();
-        if (status.HasValue)
-            query = query.Where(b => b.Status == status.Value);
+        var items = _db.GetBookingSummaries().AsEnumerable();
+        if (!string.IsNullOrWhiteSpace(status)) items = items.Where(i => i.DatSan.TrangThai == status);
         if (!string.IsNullOrWhiteSpace(keyword))
         {
             var kw = keyword.Trim().ToLowerInvariant();
-            query = query.Where(b => b.BookingCode.ToLowerInvariant().Contains(kw)
-                || b.CustomerName.ToLowerInvariant().Contains(kw)
-                || b.CustomerPhone.Contains(kw));
+            items = items.Where(i => i.TenKhachHang.ToLowerInvariant().Contains(kw)
+                || i.EmailKhachHang.ToLowerInvariant().Contains(kw)
+                || i.DatSan.DatSanID.ToString() == kw);
         }
-
-        return View(query.OrderByDescending(b => b.CreatedAt).ToList());
+        return View(items.ToList());
     }
 
     [HttpPost]
-    public IActionResult UpdateBookingStatus(int bookingId, BookingStatus status)
+    public IActionResult UpdateBookingStatus(int datSanId, string status)
     {
-        var res = _data.UpdateBookingStatus(bookingId, status);
+        var res = _db.UpdateDatSanStatus(datSanId, status, ManagerId);
         TempData[res.Success ? "Success" : "Error"] = res.Message;
         return RedirectToAction(nameof(AllBookings));
     }
 
-    // 5. Quản lý nhân viên
+    // 5. NhanVien, CaLam & PhanCa
     [HttpGet]
     public IActionResult StaffList()
     {
-        var staff = _data.Accounts.Where(a => a.Role == UserRole.Staff).OrderBy(a => a.Id).ToList();
-        return View(staff);
+        int staffRoleId = _db.ResolveVaiTroId(UserRole.Staff);
+        var list = _db.NguoiDungs.Where(u => u.VaiTroID == staffRoleId).OrderBy(u => u.NguoiDungID).ToList();
+        return View(list);
     }
 
     [HttpPost]
-    public IActionResult SaveStaff(UserAccount model)
+    public IActionResult SaveStaff(NguoiDung model, string? password)
     {
-        model.Role = UserRole.Staff;
-        if (model.Id == 0 && string.IsNullOrWhiteSpace(model.Password))
-            model.Password = "123";
-        var res = _data.SaveAccount(model);
+        model.VaiTroID = _db.ResolveVaiTroId(UserRole.Staff);
+        if (model.NguoiDungID != 0 && !_db.NguoiDungs.Any(user => user.NguoiDungID == model.NguoiDungID && user.VaiTroID == model.VaiTroID))
+            return NotFound();
+        var res = _db.SaveNguoiDung(model, password, ManagerId);
         TempData[res.Success ? "Success" : "Error"] = res.Message;
         return RedirectToAction(nameof(StaffList));
     }
@@ -146,126 +135,167 @@ public class ManagerController : Controller
     [HttpPost]
     public IActionResult ToggleStaffLock(int id)
     {
-        var res = _data.ToggleAccountLock(id);
+        var staffRoleId = _db.ResolveVaiTroId(UserRole.Staff);
+        if (!_db.NguoiDungs.Any(user => user.NguoiDungID == id && user.VaiTroID == staffRoleId))
+            return NotFound();
+        var res = _db.ToggleNguoiDungLock(id, ManagerId);
         TempData[res.Success ? "Success" : "Error"] = res.Message;
         return RedirectToAction(nameof(StaffList));
     }
 
-    // 6. Quản lý khách hàng
     [HttpGet]
-    public IActionResult Customers(string? keyword)
+    public IActionResult Shifts(DateTime? weekDate)
     {
-        ViewBag.Keyword = keyword;
-        var customers = _data.Accounts.Where(a => a.Role == UserRole.Customer);
-        if (!string.IsNullOrWhiteSpace(keyword))
-        {
-            var kw = keyword.Trim().ToLowerInvariant();
-            customers = customers.Where(c => c.FullName.ToLowerInvariant().Contains(kw)
-                || c.Phone.Contains(kw)
-                || c.Email.ToLowerInvariant().Contains(kw));
-        }
+        var anchor = weekDate?.Date ?? DateTime.Today;
+        int diffToMonday = ((int)anchor.DayOfWeek + 6) % 7;
+        var monday = anchor.AddDays(-diffToMonday);
 
-        var stats = customers.Select(c =>
+        int staffRoleId = _db.ResolveVaiTroId(UserRole.Staff);
+        var vm = new ManagerShiftsViewModel
         {
-            var cBookings = _data.Bookings.Where(b => b.CustomerId == c.Id && b.Status != BookingStatus.Cancelled).ToList();
-            return new ManagerCustomerStat
-            {
-                Account = c,
-                TotalBookings = cBookings.Count,
-                TotalSpent = cBookings.Sum(b => b.PaidAmount),
-                LastBookingDate = cBookings.OrderByDescending(b => b.BookingDate).FirstOrDefault()?.BookingDate
-            };
-        }).OrderByDescending(s => s.TotalSpent).ToList();
-
-        return View(stats);
+            WeekStartDate = monday,
+            CaLams = _db.CaLams.OrderBy(c => c.GioBatDau).ToList(),
+            StaffMembers = _db.NguoiDungs.Where(u => u.VaiTroID == staffRoleId && u.TrangThai).ToList(),
+            PhanCas = _db.PhanCas
+                .Where(p => p.TrangThai != TrangThaiPhanCa.DaHuy && p.NgayLam.Date >= monday && p.NgayLam.Date <= monday.AddDays(6))
+                .OrderBy(p => p.NgayLam)
+                .Select(p =>
+                    (p, _db.NguoiDungs.First(u => u.NguoiDungID == p.NhanVienID), _db.CaLams.First(c => c.CaLamID == p.CaLamID))
+                ).ToList()
+        };
+        return View(vm);
     }
 
-    // 7. Quản lý dịch vụ
+    [HttpPost]
+    public IActionResult AssignPhanCa(int nhanVienId, int caLamId, DateTime ngayLam, DateTime? weekDate)
+    {
+        var res = ModelState.IsValid ? _db.AssignPhanCa(nhanVienId, caLamId, ngayLam)
+            : (Success: false, Message: "Chọn nhân viên, ca và ngày làm hợp lệ.");
+        TempData[res.Success ? "Success" : "Error"] = res.Message;
+        return RedirectToAction(nameof(Shifts), new { weekDate = (weekDate ?? ngayLam).ToString("yyyy-MM-dd") });
+    }
+
+    [HttpPost]
+    public IActionResult ReplaceShiftStaff(int phanCaId, int replacementId, DateTime? weekDate)
+    {
+        var result = _db.ReplaceShiftStaff(phanCaId, replacementId);
+        TempData[result.Success ? "Success" : "Error"] = result.Message;
+        return RedirectToAction(nameof(Shifts), new { weekDate = weekDate?.ToString("yyyy-MM-dd") });
+    }
+
+    [HttpPost]
+    public IActionResult RemoveShiftStaff(int phanCaId, DateTime? weekDate)
+    {
+        var result = _db.RemoveShiftStaff(phanCaId);
+        TempData[result.Success ? "Success" : "Error"] = result.Message;
+        return RedirectToAction(nameof(Shifts), new { weekDate = weekDate?.ToString("yyyy-MM-dd") });
+    }
+    // 7. DichVu & NhapXuatKho
     [HttpGet]
     public IActionResult Services()
     {
-        return View(_data.ExtraServices.OrderBy(s => s.Id).ToList());
+        ViewBag.StockMap = _db.DichVus.ToDictionary(d => d.DichVuID, d => _db.GetCurrentStock(d.DichVuID));
+        return View(_db.DichVus.OrderBy(d => d.DichVuID).ToList());
     }
 
     [HttpPost]
-    public IActionResult SaveService(ExtraService model)
+    public IActionResult SaveService(DichVu model)
     {
-        _data.SaveService(model);
-        TempData["Success"] = $"Đã lưu dịch vụ {model.Name}.";
+        _db.SaveDichVu(model);
+        TempData["Success"] = $"Đã lưu dịch vụ {model.TenDichVu}.";
         return RedirectToAction(nameof(Services));
     }
 
     [HttpPost]
-    public IActionResult ToggleServiceStatus(int id)
+    public IActionResult DeleteService(int id)
     {
-        var svc = _data.ExtraServices.FirstOrDefault(s => s.Id == id);
-        if (svc != null)
-        {
-            svc.IsActive = !svc.IsActive;
-            TempData["Success"] = $"Đã {(svc.IsActive ? "kích hoạt" : "tạm ngưng")} dịch vụ {svc.Name}.";
-        }
+        var result = _db.DeleteService(id, ManagerId);
+        TempData[result.Success ? "Success" : "Error"] = result.Message;
         return RedirectToAction(nameof(Services));
     }
 
-    // 8. Quản lý khuyến mãi
     [HttpGet]
-    public IActionResult Promotions()
+    public IActionResult Inventory()
     {
-        return View(_data.Promotions.OrderByDescending(p => p.Id).ToList());
+        return View(_db.GetInventoryViewModel());
     }
 
     [HttpPost]
-    public IActionResult SavePromotion(Promotion model)
+    public IActionResult CreateInventoryEntry(int dichVuId, string loaiPhieu, int soLuong, decimal? donGiaNhap, string? ghiChu)
     {
-        _data.SavePromotion(model);
-        TempData["Success"] = $"Đã lưu mã khuyến mãi {model.Code.ToUpperInvariant()}.";
-        return RedirectToAction(nameof(Promotions));
+        var res = _db.CreateInventoryEntry(dichVuId, ManagerId, loaiPhieu, soLuong, donGiaNhap, ghiChu);
+        TempData[res.Success ? "Success" : "Error"] = res.Message;
+        return RedirectToAction(nameof(Inventory));
     }
 
-    [HttpPost]
-    public IActionResult TogglePromotionStatus(int id)
+    [HttpGet]
+    public IActionResult Promotions(int? edit)
     {
-        var promo = _data.Promotions.FirstOrDefault(p => p.Id == id);
-        if (promo != null)
+        var promotions = _db.KhuyenMais.OrderByDescending(k => k.KhuyenMaiID).ToList();
+        return View(new ManagerPromotionsViewModel
         {
-            promo.IsActive = !promo.IsActive;
-            TempData["Success"] = $"Đã {(promo.IsActive ? "bật" : "tắt")} khuyến mãi {promo.Code}.";
-        }
+            Pitches = _db.SanBongs.OrderBy(s => s.TenSan).ToList(),
+            Promotions = promotions,
+            PitchScopes = promotions.ToDictionary(k => k.KhuyenMaiID, k => _db.GetPromotionPitches(k.KhuyenMaiID)),
+            EditingPromotion = promotions.Find(p => p.KhuyenMaiID == edit)
+        });
+    }
+
+    [HttpPost]
+    public IActionResult SavePromotion(KhuyenMai model, bool allPitches, int[]? pitchIds)
+    {
+        var result = ModelState.IsValid ? _db.SaveKhuyenMai(model, allPitches, pitchIds, ManagerId)
+            : (Success: false, Message: "Kiểm tra dữ liệu khuyến mãi và các mốc thời gian.");
+        TempData[result.Success ? "Success" : "Error"] = result.Message;
+        return RedirectToAction(nameof(Promotions), new { edit = !result.Success && model.KhuyenMaiID != 0 ? model.KhuyenMaiID : (int?)null });
+    }
+
+    [HttpPost]
+    public IActionResult DeletePromotion(int id)
+    {
+        var result = _db.DeletePromotion(id, ManagerId);
+        TempData[result.Success ? "Success" : "Error"] = result.Message;
         return RedirectToAction(nameof(Promotions));
     }
 
-    // 9. Quản lý bảo trì sân
+    [HttpPost]
+    public IActionResult CreateBaoTri(BaoTri model)
+    {
+        var result = ModelState.IsValid ? _db.CreateBaoTri(model, ManagerId)
+            : (Success: false, Message: "Kiểm tra dữ liệu lịch bảo trì.");
+        TempData[result.Success ? "Success" : "Error"] = result.Message;
+        return RedirectToAction(nameof(Pitches), null, "maintenance");
+    }
+
+    [HttpPost]
+    public IActionResult UpdateBaoTriStatus(int baoTriId, string status)
+    {
+        var result = _db.UpdateBaoTriStatus(baoTriId, status, ManagerId);
+        TempData[result.Success ? "Success" : "Error"] = result.Message;
+        return RedirectToAction(nameof(Pitches), null, "maintenance");
+    }
+    // 10. ThuChi & BaoCao DoanhThu
     [HttpGet]
-    public IActionResult Maintenance()
+    public IActionResult ThuChi()
     {
-        ViewBag.Pitches = _data.Pitches.ToList();
-        return View(_data.MaintenanceRecords.OrderByDescending(m => m.ScheduledDate).ToList());
+        ViewBag.Users = _db.NguoiDungs.ToDictionary(u => u.NguoiDungID, u => u.HoTen);
+        return View(_db.ThuChis.OrderByDescending(t => t.NgayLap).ToList());
     }
 
     [HttpPost]
-    public IActionResult CreateMaintenance(MaintenanceRecord model)
+    public IActionResult CreateThuChi(string loaiPhieu, string noiDung, decimal soTien, DateTime ngayLap)
     {
-        _data.CreateMaintenance(model);
-        TempData["Success"] = "Đã tạo lịch bảo trì sân.";
-        return RedirectToAction(nameof(Maintenance));
+        _db.AddThuChi(ManagerId, loaiPhieu, noiDung, soTien, ngayLap);
+        TempData["Success"] = $"Đã lập phiếu {loaiPhieu} ({soTien:N0} đ).";
+        return RedirectToAction(nameof(ThuChi));
     }
 
-    [HttpPost]
-    public IActionResult UpdateMaintenanceStatus(int id, MaintenanceStatus status)
-    {
-        _data.UpdateMaintenanceStatus(id, status);
-        TempData["Success"] = $"Đã cập nhật tiến độ bảo trì sang: {status.ToVietnamese()}.";
-        return RedirectToAction(nameof(Maintenance));
-    }
-
-    // 10. Thống kê, báo cáo doanh thu
     [HttpGet]
     public IActionResult RevenueReport(DateTime? fromDate, DateTime? toDate)
     {
-        var from = fromDate?.Date ?? DateTime.Today.AddDays(-6);
-        var to = toDate?.Date ?? DateTime.Today;
+        var from = fromDate?.Date ?? new DateTime(2026, 11, 29);
+        var to = toDate?.Date ?? new DateTime(2026, 12, 7);
         if (to < from) to = from;
-        var vm = _data.BuildRevenueReport(from, to);
-        return View(vm);
+        return View(_db.BuildRevenueReport(from, to));
     }
 }

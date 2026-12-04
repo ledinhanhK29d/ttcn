@@ -1,98 +1,82 @@
-@model List<Pitch>
+@model List<SanBong>
 @{
-    ViewData["Title"] = "Quản lý sân bóng";
-    var types = ViewBag.PitchTypes as List<PitchType> ?? new();
+    ViewData["Title"] = "Quản lý sân bóng (SanBong)";
+    var loais = ViewBag.LoaiSans as List<LoaiSan> ?? new();
+    var maintenance = ViewBag.BaoTris as List<BaoTri> ?? new();
+    ViewBag.SanBongs = Model;
 }
 
 <div class="card-clean p-4">
     <div class="d-flex justify-content-between align-items-center mb-3">
-        <div>
-            <h5 class="fw-bold mb-1">Danh mục sân bóng</h5>
-            <p class="text-muted small mb-0">Thêm mới, chỉnh sửa thông số hoặc cập nhật trạng thái các sân</p>
+        <h5 class="fw-bold mb-0">Danh mục sân bóng (@Model.Count sân)</h5>
+        <div class="d-flex flex-wrap gap-2">
+            <a href="#maintenance" class="btn btn-sm btn-outline-success">Lịch bảo trì</a>
+            <button type="button" class="btn btn-gp btn-sm fw-semibold" data-bs-toggle="modal" data-bs-target="#addSanModal">+ Thêm sân bóng</button>
         </div>
-        <button type="button" class="btn btn-gp fw-semibold" data-bs-toggle="modal" data-bs-target="#addPitchModal">+ Thêm sân bóng</button>
     </div>
 
     <div class="table-responsive">
         <table class="table align-middle table-hover mb-0">
             <thead class="table-light">
                 <tr>
-                    <th>Mã</th>
+                    <th>SanID</th>
                     <th>Tên sân</th>
                     <th>Loại sân</th>
-                    <th>Khu vực / Mặt cỏ</th>
-                    <th>Giá cơ bản/giờ</th>
+                    <th>Địa chỉ</th>
+                    <th>Mô tả</th>
                     <th>Trạng thái</th>
                     <th class="text-end">Thao tác</th>
                 </tr>
             </thead>
             <tbody>
-                @foreach (var p in Model)
+                @foreach (var s in Model)
                 {
-                    var t = types.FirstOrDefault(x => x.Id == p.PitchTypeId);
+                    var l = loais.FirstOrDefault(x => x.LoaiSanID == s.LoaiSanID);
                     <tr>
-                        <td><code>@p.Code</code></td>
-                        <td>
-                            <div class="fw-bold">@p.Name</div>
-                            <div class="small text-muted">@p.Amenities</div>
-                        </td>
-                        <td>@t?.Name</td>
-                        <td>
-                            <div>@p.Zone</div>
-                            <div class="small text-muted">@p.SurfaceType</div>
-                        </td>
-                        <td class="fw-bold text-success">@p.BasePricePerHour.ToString("N0") đ</td>
-                        <td><span class="badge @p.Status.ToBadgeClass()">@p.Status.ToVietnamese()</span></td>
+                        <td><code>#@s.SanID</code></td>
+                        <td class="fw-bold">@s.TenSan</td>
+                        <td>@l?.TenLoai</td>
+                        <td class="small">@s.DiaChi</td>
+                        <td class="small text-muted">@s.MoTa</td>
+                        <td><span class="badge @SqlLabelExtensions.SanStatusBadge(s.TrangThai)">@SqlLabelExtensions.SanStatusLabel(s.TrangThai)</span></td>
                         <td class="text-end">
-                            <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#editPitch-@p.Id">Sửa</button>
-                            <form asp-action="DeletePitch" method="post" class="d-inline" onsubmit="return confirm('Xóa sân @p.Name?');">
-                                <input type="hidden" name="id" value="@p.Id" />
+                            <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#editSan-@s.SanID">Sửa</button>
+                            <form asp-action="DeletePitch" method="post" class="d-inline" onsubmit="return confirm('Xác nhận xóa sân @s.TenSan?');">
+                                <input type="hidden" name="id" value="@s.SanID" />
                                 <button type="submit" class="btn btn-sm btn-outline-danger">Xóa</button>
                             </form>
                         </td>
                     </tr>
 
-                    <!-- Modal Sửa Sân -->
-                    <div class="modal fade" id="editPitch-@p.Id" tabindex="-1">
-                        <div class="modal-dialog modal-lg">
+                    <div class="modal fade" id="editSan-@s.SanID" tabindex="-1">
+                        <div class="modal-dialog">
                             <form asp-action="SavePitch" method="post" class="modal-content">
-                                <div class="modal-header">
-                                    <h6 class="modal-title fw-bold">Chỉnh sửa @p.Name</h6>
-                                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                                </div>
+                                <div class="modal-header"><h6 class="modal-title fw-bold">Chỉnh sửa @s.TenSan</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
                                 <div class="modal-body">
-                                    <input type="hidden" name="Id" value="@p.Id" />
-                                    <div class="row g-3">
-                                        <div class="col-md-4"><label class="form-label small fw-semibold">Mã sân</label><input name="Code" class="form-control" value="@p.Code" required /></div>
-                                        <div class="col-md-8"><label class="form-label small fw-semibold">Tên sân</label><input name="Name" class="form-control" value="@p.Name" required /></div>
-                                        <div class="col-md-4">
-                                            <label class="form-label small fw-semibold">Loại sân</label>
-                                            <select name="PitchTypeId" class="form-select">
-                                                @foreach (var pt in types)
-                                                {
-                                                    <option value="@pt.Id" selected="@(pt.Id == p.PitchTypeId)">@pt.Name</option>
-                                                }
-                                            </select>
-                                        </div>
-                                        <div class="col-md-4"><label class="form-label small fw-semibold">Khu vực</label><input name="Zone" class="form-control" value="@p.Zone" /></div>
-                                        <div class="col-md-4">
-                                            <label class="form-label small fw-semibold">Trạng thái</label>
-                                            <select name="Status" class="form-select">
-                                                @foreach (PitchStatus s in Enum.GetValues<PitchStatus>())
-                                                {
-                                                    <option value="@s" selected="@(s == p.Status)">@s.ToVietnamese()</option>
-                                                }
-                                            </select>
-                                        </div>
-                                        <div class="col-md-6"><label class="form-label small fw-semibold">Mặt cỏ</label><input name="SurfaceType" class="form-control" value="@p.SurfaceType" /></div>
-                                        <div class="col-md-6"><label class="form-label small fw-semibold">Giá cơ bản/giờ</label><input type="number" name="BasePricePerHour" class="form-control" value="@p.BasePricePerHour" /></div>
-                                        <div class="col-12"><label class="form-label small fw-semibold">Tiện ích</label><input name="Amenities" class="form-control" value="@p.Amenities" /></div>
-                                        <div class="col-12"><label class="form-label small fw-semibold">Mô tả</label><textarea name="Description" class="form-control" rows="2">@p.Description</textarea></div>
+                                    <input type="hidden" name="SanID" value="@s.SanID" />
+                                    <div class="mb-2"><label class="form-label small fw-semibold">Tên sân</label><input name="TenSan" class="form-control" value="@s.TenSan" required /></div>
+                                    <div class="mb-2">
+                                        <label class="form-label small fw-semibold">Loại sân</label>
+                                        <select name="LoaiSanID" class="form-select">
+                                            @foreach (var lt in loais)
+                                            {
+                                                <option value="@lt.LoaiSanID" selected="@(lt.LoaiSanID == s.LoaiSanID)">@lt.TenLoai</option>
+                                            }
+                                        </select>
                                     </div>
+                                    <div class="mb-2"><label class="form-label small fw-semibold">Địa chỉ</label><input name="DiaChi" class="form-control" value="@s.DiaChi" required /></div>
+                                    <div class="mb-2">
+                                        <label class="form-label small fw-semibold">Trạng thái</label>
+                                        <select name="TrangThai" class="form-select">
+                                            @foreach (var st in TrangThaiSan.All)
+                                            {
+                                                <option value="@st" selected="@(st == s.TrangThai)">@SqlLabelExtensions.SanStatusLabel(st)</option>
+                                            }
+                                        </select>
+                                    </div>
+                                    <div class="mb-2"><label class="form-label small fw-semibold">Mô tả</label><textarea name="MoTa" class="form-control" rows="2">@s.MoTa</textarea></div>
                                 </div>
-                                <div class="modal-footer">
-                                    <button type="submit" class="btn btn-gp">Lưu cập nhật</button>
-                                </div>
+                                <div class="modal-footer"><button type="submit" class="btn btn-gp">Lưu</button></div>
                             </form>
                         </div>
                     </div>
@@ -102,37 +86,27 @@
     </div>
 </div>
 
-<!-- Modal Thêm Sân -->
-<div class="modal fade" id="addPitchModal" tabindex="-1">
-    <div class="modal-dialog modal-lg">
+<div class="modal fade" id="addSanModal" tabindex="-1">
+    <div class="modal-dialog">
         <form asp-action="SavePitch" method="post" class="modal-content">
-            <div class="modal-header">
-                <h6 class="modal-title fw-bold">Thêm sân bóng mới</h6>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-            </div>
+            <div class="modal-header"><h6 class="modal-title fw-bold">Thêm sân bóng mới</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
             <div class="modal-body">
-                <div class="row g-3">
-                    <div class="col-md-4"><label class="form-label small fw-semibold">Mã sân</label><input name="Code" class="form-control" placeholder="VD: S5-A3" required /></div>
-                    <div class="col-md-8"><label class="form-label small fw-semibold">Tên sân</label><input name="Name" class="form-control" placeholder="VD: Sân 5C - Victory" required /></div>
-                    <div class="col-md-4">
-                        <label class="form-label small fw-semibold">Loại sân</label>
-                        <select name="PitchTypeId" class="form-select">
-                            @foreach (var pt in types)
-                            {
-                                <option value="@pt.Id">@pt.Name</option>
-                            }
-                        </select>
-                    </div>
-                    <div class="col-md-4"><label class="form-label small fw-semibold">Khu vực</label><input name="Zone" class="form-control" value="Khu A" /></div>
-                    <div class="col-md-4"><label class="form-label small fw-semibold">Giá cơ bản/giờ</label><input type="number" name="BasePricePerHour" class="form-control" value="300000" /></div>
-                    <div class="col-md-6"><label class="form-label small fw-semibold">Mặt cỏ</label><input name="SurfaceType" class="form-control" value="Cỏ nhân tạo FIFA" /></div>
-                    <div class="col-md-6"><label class="form-label small fw-semibold">Tiện ích</label><input name="Amenities" class="form-control" value="Đèn LED, Nước miễn phí" /></div>
-                    <div class="col-12"><label class="form-label small fw-semibold">Mô tả</label><textarea name="Description" class="form-control" rows="2"></textarea></div>
+                <div class="mb-2"><label class="form-label small fw-semibold">Tên sân</label><input name="TenSan" class="form-control" placeholder="VD: Sân A3" required /></div>
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold">Loại sân</label>
+                    <select name="LoaiSanID" class="form-select">
+                        @foreach (var lt in loais)
+                        {
+                            <option value="@lt.LoaiSanID">@lt.TenLoai</option>
+                        }
+                    </select>
                 </div>
+                <div class="mb-2"><label class="form-label small fw-semibold">Địa chỉ</label><input name="DiaChi" class="form-control" value="Cơ sở Demo, Nghệ An" required /></div>
+                <div class="mb-2"><label class="form-label small fw-semibold">Mô tả</label><textarea name="MoTa" class="form-control" rows="2"></textarea></div>
             </div>
-            <div class="modal-footer">
-                <button type="submit" class="btn btn-gp">Thêm sân</button>
-            </div>
+            <div class="modal-footer"><button type="submit" class="btn btn-gp">Thêm sân</button></div>
         </form>
     </div>
 </div>
+
+<partial name="_Maintenance" model="maintenance" />

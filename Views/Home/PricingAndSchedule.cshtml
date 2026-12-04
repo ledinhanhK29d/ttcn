@@ -1,123 +1,168 @@
 @model PricingScheduleViewModel
 @inject UserContextService UserContext
 @{
-    ViewData["Title"] = "Bảng giá & Lịch sân trống";
+    ViewData["Title"] = "Bảng giá Thứ & Lịch sân trống";
+    var dateIso = Model.SelectedDate.ToString("yyyy-MM-dd");
+    var role = UserContext.CurrentRole;
 }
 
 <div class="card-clean p-4 mb-4">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
         <div>
-            <h4 class="fw-bold mb-1">Lịch sân trống theo ngày</h4>
-            <p class="text-muted small mb-0">Kiểm tra khung giờ trống và mức giá tương ứng theo từng sân bóng</p>
+            <h4 class="fw-bold mb-1">Lịch sân trống ngày @Model.SelectedDate.ToString("dd/MM/yyyy") (@SqlLabelExtensions.ThuTrongTuanLabel(Model.ThuTrongTuan))</h4>
+            <p class="text-muted small mb-0">Chọn khung giờ trống trên từng thẻ sân để xem giá tiền và nhấn nút đặt cọc.</p>
         </div>
         <form method="get" asp-action="PricingAndSchedule" class="d-flex flex-wrap gap-2 align-items-center">
-            <input type="date" name="date" value="@Model.SelectedDate.ToString("yyyy-MM-dd")" class="form-control form-control-sm" style="width: auto;" />
-            <select name="pitchTypeId" class="form-select form-select-sm" style="width: auto;">
+            <input type="date" name="date" value="@dateIso" class="form-control form-control-sm" style="width: auto;" />
+            <select name="loaiSanId" class="form-select form-select-sm" style="width: auto;">
                 <option value="">Tất cả loại sân</option>
-                @foreach (var t in Model.PitchTypes)
+                @foreach (var l in Model.LoaiSans)
                 {
-                    <option value="@t.Id" selected="@(Model.FilterPitchTypeId == t.Id)">@t.Name</option>
+                    <option value="@l.LoaiSanID" selected="@(Model.FilterLoaiSanID == l.LoaiSanID)">@l.TenLoai</option>
                 }
             </select>
             <button type="submit" class="btn btn-sm btn-gp">Xem lịch</button>
         </form>
     </div>
 
-    <div class="d-flex gap-3 mb-3 small">
-        <span class="d-inline-flex align-items-center gap-1"><span class="badge badge-soft-success">Trống</span> Có thể đặt</span>
-        <span class="d-inline-flex align-items-center gap-1"><span class="badge badge-soft-primary">Đã đặt</span> Đã có lịch</span>
-        <span class="d-inline-flex align-items-center gap-1"><span class="badge badge-soft-danger">Bảo trì</span> Tạm ngưng</span>
-    </div>
-
-    <div class="table-responsive">
-        <table class="table table-bordered align-middle text-center mb-0">
-            <thead class="table-light">
-                <tr>
-                    <th class="text-start" style="min-width: 190px;">Sân bóng</th>
-                    @foreach (var range in Model.DistinctTimeRanges)
-                    {
-                        <th style="min-width: 140px;">@range</th>
-                    }
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var pitch in Model.Pitches)
-                {
-                    var pType = Model.PitchTypes.FirstOrDefault(t => t.Id == pitch.PitchTypeId);
-                    <tr>
-                        <td class="text-start">
-                            <div class="fw-bold">@pitch.Name</div>
-                            <div class="small text-muted">@pType?.Name • @pitch.Code</div>
-                        </td>
-                        @foreach (var range in Model.DistinctTimeRanges)
-                        {
-                            var slot = Model.AllTimeSlots.FirstOrDefault(s => s.PitchTypeId == pitch.PitchTypeId && s.TimeRange == range);
-                            var cell = slot != null ? Model.Cells.FirstOrDefault(c => c.PitchId == pitch.Id && c.TimeSlotId == slot.Id) : null;
-                            <td>
-                                @if (cell == null || slot == null)
-                                {
-                                    <span class="text-muted small">—</span>
-                                }
-                                else if (cell.IsMaintenance)
-                                {
-                                    <div class="schedule-cell-maint">
-                                        <div class="fw-semibold">Bảo trì</div>
-                                        <div style="font-size: 0.72rem;">Tạm ngưng</div>
-                                    </div>
-                                }
-                                else if (cell.IsBooked)
-                                {
-                                    <div class="schedule-cell-booked">
-                                        <div class="fw-semibold">Đã đặt</div>
-                                        <div style="font-size: 0.72rem;">@cell.Booking?.Status.ToVietnamese()</div>
-                                    </div>
-                                }
-                                else
-                                {
-                                    <div class="schedule-cell-free">
-                                        <div class="fw-bold">@cell.Price.ToString("N0") đ</div>
-                                        @if (UserContext.CurrentRole == UserRole.Customer)
-                                        {
-                                            <a asp-controller="Customer" asp-action="BookPitch"
-                                               asp-route-pitchId="@pitch.Id"
-                                               asp-route-date="@Model.SelectedDate.ToString("yyyy-MM-dd")"
-                                               asp-route-timeSlotId="@slot.Id"
-                                               class="btn btn-sm btn-success py-0 px-2 mt-1" style="font-size: 0.72rem;">Đặt ngay</a>
-                                        }
-                                        else
-                                        {
-                                            <div style="font-size: 0.72rem;">Còn trống</div>
-                                        }
-                                    </div>
-                                }
-                            </td>
-                        }
-                    </tr>
-                }
-            </tbody>
-        </table>
+    <div class="d-flex flex-wrap gap-3 small">
+        <span><span class="badge badge-soft-success">Trống</span> Bấm để chọn giờ</span>
+        <span><span class="badge bg-success">Đang chọn</span> Hiển thị giá & đặt cọc</span>
+        <span><span class="badge badge-soft-primary">Đã đặt</span> Đã có lịch</span>
+        <span><span class="badge badge-soft-danger">Bảo trì</span> Không khả dụng</span>
     </div>
 </div>
 
-<!-- Bảng giá niêm yết theo loại sân -->
+<!-- Danh sách thẻ từng sân -->
+<div class="row g-4 mb-4">
+    @foreach (var san in Model.Sans)
+    {
+        var loai = Model.LoaiSans.FirstOrDefault(l => l.LoaiSanID == san.LoaiSanID);
+        <div class="col-12 col-xl-6">
+            <div class="card-clean h-100 d-flex flex-column pitch-schedule-card" data-san-id="@san.SanID" data-date="@dateIso">
+                <div class="p-3 border-bottom d-flex justify-content-between align-items-start gap-2">
+                    <div>
+                        <div class="d-flex align-items-center gap-2 mb-1">
+                            <h5 class="fw-bold mb-0">@san.TenSan</h5>
+                            <span class="badge badge-soft-info">@loai?.TenLoai (@loai?.SoNguoi người/đội)</span>
+                        </div>
+                        <div class="small text-muted">📍 @san.DiaChi @(string.IsNullOrWhiteSpace(san.MoTa) ? "" : $"• {san.MoTa}")</div>
+                    </div>
+                    <span class="badge @SqlLabelExtensions.SanStatusBadge(san.TrangThai)">@SqlLabelExtensions.SanStatusLabel(san.TrangThai)</span>
+                </div>
+
+                <div class="p-3 flex-grow-1">
+                    <div class="small fw-semibold text-muted mb-2">Khung giờ trong ngày:</div>
+                    <div class="slot-grid">
+                        @for (var i = 0; i < Model.Times.Length - 1; i++)
+                        {
+                            var startTs = Model.Times[i];
+                            var endTs = Model.Times[i + 1];
+                            var start = startTs.ToString(@"hh\:mm");
+                            var end = endTs.ToString(@"hh\:mm");
+                            var cell = Model.Cells.First(c => c.SanID == san.SanID && c.Start == startTs);
+
+                            if (cell.IsMaintenance)
+                            {
+                                <button type="button" class="slot-chip slot-maint" disabled>
+                                    <div>@start – @end</div>
+                                    <div style="font-size: 0.68rem;">Bảo trì</div>
+                                </button>
+                            }
+                            else if (cell.IsBooked)
+                            {
+                                <button type="button" class="slot-chip slot-booked" disabled>
+                                    <div>@start – @end</div>
+                                    <div style="font-size: 0.68rem;">Đã đặt #@cell.DatSanID</div>
+                                </button>
+                            }
+                            else if (cell.DonGiaGio is null)
+                            {
+                                <button type="button" class="slot-chip slot-muted" disabled>
+                                    <div>@start – @end</div>
+                                    <div style="font-size: 0.68rem;">Chưa có giá</div>
+                                </button>
+                            }
+                            else
+                            {
+                                var slotCost = Math.Round(cell.DonGiaGio.Value * (decimal)(endTs - startTs).TotalMinutes / 60m, 0);
+                                <button type="button"
+                                        class="slot-chip slot-free js-slot-btn"
+                                        data-san-id="@san.SanID"
+                                        data-start="@start"
+                                        data-end="@end"
+                                        data-rate="@cell.DonGiaGio.Value"
+                                        data-cost="@slotCost">
+                                    <div>@start – @end</div>
+                                    <div style="font-size: 0.68rem;">Trống</div>
+                                </button>
+                            }
+                        }
+                    </div>
+                </div>
+
+                <!-- Thanh dưới thẻ: Giá tiền 1 bên - Nút đặt cọc 1 bên -->
+                <div class="pitch-slot-footer">
+                    <div class="js-price-box">
+                        <div class="small text-muted">Chưa chọn khung giờ</div>
+                        <div class="fw-bold text-secondary">— đ</div>
+                    </div>
+                    <div>
+                        @if (role == UserRole.Customer)
+                        {
+                            <a href="#" class="btn btn-secondary btn-sm disabled fw-semibold px-3 js-deposit-btn"
+                               data-base-url="@Url.Action("BookPitch", "Customer")"
+                               data-label="Đặt cọc">
+                                Đặt cọc
+                            </a>
+                        }
+                        else if (role is UserRole.Staff or UserRole.Manager)
+                        {
+                            <a href="#" class="btn btn-secondary btn-sm disabled fw-semibold px-3 js-deposit-btn"
+                               data-base-url="@Url.Action("WalkInBooking", "Staff")"
+                               data-no-query="true"
+                               data-label="Đặt cho khách">
+                                Đặt cho khách
+                            </a>
+                        }
+                        else
+                        {
+                            <a href="#" class="btn btn-secondary btn-sm disabled fw-semibold px-3 js-deposit-btn"
+                               data-base-url="@Url.Action("Login", "Account")"
+                               data-no-query="true"
+                               data-label="Đăng nhập để đặt cọc">
+                                Đặt cọc
+                            </a>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+<!-- Bảng giá theo loại sân & Thứ (BangGia) -->
 <div class="card-clean p-4">
-    <h5 class="fw-bold mb-3">Bảng giá niêm yết theo loại sân</h5>
+    <h5 class="fw-bold mb-3">Giá mặc định theo loại sân</h5>
     <div class="row g-3">
-        @foreach (var t in Model.PitchTypes)
+        @foreach (var l in Model.LoaiSans)
         {
-            var tSlots = Model.AllTimeSlots.Where(s => s.PitchTypeId == t.Id).OrderBy(s => s.StartHour).ToList();
             <div class="col-lg-4">
                 <div class="border rounded-3 p-3 h-100">
-                    <h6 class="fw-bold text-success mb-1">@t.Name</h6>
-                    <div class="small text-muted mb-2">@t.Dimensions • @t.PlayerCount cầu thủ</div>
-                    <table class="table table-sm mb-0">
+                    <h6 class="fw-bold text-success mb-2">@l.TenLoai (@l.SoNguoi người/đội)</h6>
+                    <table class="table table-sm mb-0 small">
+                        <thead>
+                            <tr><th>Khung giờ</th><th class="text-end">T2 - T6</th><th class="text-end">T7 - CN</th></tr>
+                        </thead>
                         <tbody>
-                            @foreach (var s in tSlots)
+                            @foreach (var kg in Model.KhungGios)
                             {
+                                var weekday = Model.BangGias.FirstOrDefault(b => b.LoaiSanID == l.LoaiSanID && b.KhungGioID == kg.KhungGioID && b.ThuTrongTuan == 2)?.DonGiaGio ?? 0;
+                                var weekend = Model.BangGias.FirstOrDefault(b => b.LoaiSanID == l.LoaiSanID && b.KhungGioID == kg.KhungGioID && b.ThuTrongTuan == 7)?.DonGiaGio ?? 0;
                                 <tr>
-                                    <td>@s.TimeRange</td>
-                                    <td>@(s.IsPeakHour ? "🔥 Giờ vàng" : "Thường")</td>
-                                    <td class="text-end fw-bold">@s.Price.ToString("N0") đ</td>
+                                    <td>@kg.TenKhungGio <div class="text-muted" style="font-size:0.7rem;">@kg.TimeRange</div></td>
+                                    <td class="text-end fw-semibold">@weekday.ToString("N0") đ</td>
+                                    <td class="text-end fw-semibold text-warning">@weekend.ToString("N0") đ</td>
                                 </tr>
                             }
                         </tbody>
@@ -127,3 +172,47 @@
         }
     </div>
 </div>
+
+@section Scripts {
+<script>
+    (function () {
+        document.querySelectorAll('.pitch-schedule-card').forEach(card => {
+            const sanId = card.dataset.sanId;
+            const dateIso = card.dataset.date;
+            const priceBox = card.querySelector('.js-price-box');
+            const depositBtn = card.querySelector('.js-deposit-btn');
+            const slotButtons = card.querySelectorAll('.js-slot-btn');
+
+            slotButtons.forEach(btn => {
+                btn.addEventListener('click', function () {
+                    slotButtons.forEach(b => b.classList.remove('slot-selected'));
+                    btn.classList.add('slot-selected');
+
+                    const start = btn.dataset.start;
+                    const end = btn.dataset.end;
+                    const rate = Number(btn.dataset.rate || 0);
+                    const cost = Number(btn.dataset.cost || 0);
+
+                    priceBox.innerHTML =
+                        '<div class="small text-muted">Khung <strong>' + start + ' – ' + end + '</strong> (' + rate.toLocaleString('vi-VN') + ' đ/giờ)</div>' +
+                        '<div class="fw-bold fs-5 text-success">' + cost.toLocaleString('vi-VN') + ' đ</div>';
+
+                    const baseUrl = depositBtn.dataset.baseUrl;
+                    if (depositBtn.dataset.noQuery === 'true') {
+                        depositBtn.href = baseUrl;
+                    } else {
+                        depositBtn.href = baseUrl + '?sanId=' + encodeURIComponent(sanId) +
+                            '&date=' + encodeURIComponent(dateIso) +
+                            '&start=' + encodeURIComponent(start) +
+                            '&end=' + encodeURIComponent(end);
+                    }
+
+                    depositBtn.classList.remove('btn-secondary', 'disabled');
+                    depositBtn.classList.add('btn-gp');
+                    depositBtn.textContent = depositBtn.dataset.label || 'Đặt cọc';
+                });
+            });
+        });
+    })();
+</script>
+}

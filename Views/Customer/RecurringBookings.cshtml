@@ -1,0 +1,112 @@
+@model RecurringBookingViewModel
+@{
+    ViewData["Title"] = "Đặt sân định kỳ";
+    var allSans = ViewBag.Sans as List<SanBong> ?? Model.Sans;
+}
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="card-clean p-4">
+            <h5 class="fw-bold mb-1">Đăng ký lịch đặt sân định kỳ</h5>
+            <p class="text-muted small mb-3">Lưu vào bảng <code>dbo.DatSanDinhKy</code> (Hằng ngày / Hằng tuần)</p>
+
+            <form asp-action="CreateRecurring" method="post">
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Sân bóng</label>
+                    <select asp-for="SanID" class="form-select">
+                        @foreach (var s in Model.Sans)
+                        {
+                            var l = Model.LoaiSans.FirstOrDefault(x => x.LoaiSanID == s.LoaiSanID);
+                            <option value="@s.SanID">@s.TenSan (@l?.TenLoai)</option>
+                        }
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Tần suất lặp</label>
+                    <select asp-for="TanSuat" class="form-select">
+                        <option value="@TanSuatDinhKy.HangTuan">Hằng tuần (lặp vào thứ của Từ ngày)</option>
+                        <option value="@TanSuatDinhKy.HangNgay">Hằng ngày</option>
+                    </select>
+                </div>
+                <div class="row g-2 mb-3">
+                    <div class="col-6"><label class="form-label small fw-semibold">Từ ngày</label><input asp-for="TuNgay" type="date" class="form-control" required /></div>
+                    <div class="col-6"><label class="form-label small fw-semibold">Đến ngày</label><input asp-for="DenNgay" type="date" class="form-control" required /></div>
+                </div>
+                <div class="row g-2 mb-3">
+                    <div class="col-6"><label class="form-label small fw-semibold">Giờ bắt đầu</label><input asp-for="GioBatDau" type="time" class="form-control" required /></div>
+                    <div class="col-6"><label class="form-label small fw-semibold">Giờ kết thúc</label><input asp-for="GioKetThuc" type="time" class="form-control" required /></div>
+                </div>
+                <button type="submit" class="btn btn-gp w-100 fw-semibold">Tạo lịch định kỳ</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="card-clean p-4">
+            <h5 class="fw-bold mb-3">Lịch định kỳ của tôi (@Model.MyRecurringList.Count)</h5>
+            @if (!Model.MyRecurringList.Any())
+            {
+                <p class="text-muted">Bạn chưa có lịch đặt sân định kỳ nào.</p>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>#</th>
+                                <th>Sân & Giờ</th>
+                                <th>Thời hạn</th>
+                                <th>Tần suất</th>
+                                <th>Trạng thái</th>
+                                <th class="text-end">Thao tác</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var dk in Model.MyRecurringList)
+                            {
+                                var san = allSans.FirstOrDefault(s => s.SanID == dk.SanID);
+                                <tr>
+                                    <td class="fw-bold">#@dk.DinhKyID</td>
+                                    <td>
+                                        <div class="fw-semibold">@san?.TenSan</div>
+                                        <div class="small text-muted">@dk.GioBatDau.ToString(@"hh\:mm") - @dk.GioKetThuc.ToString(@"hh\:mm")</div>
+                                    </td>
+                                    <td class="small">@dk.TuNgay.ToString("dd/MM/yyyy") → @dk.DenNgay.ToString("dd/MM/yyyy")</td>
+                                    <td><span class="badge badge-soft-info">@(dk.TanSuat == TanSuatDinhKy.HangTuan ? "Hằng tuần" : "Hằng ngày")</span></td>
+                                    <td><span class="badge bg-light text-dark border">@dk.TrangThai</span></td>
+                                    <td class="text-end">
+                                        @if (dk.TrangThai == TrangThaiDinhKy.HoatDong)
+                                        {
+                                            <form asp-action="UpdateRecurringStatus" method="post" class="d-inline">
+                                                <input type="hidden" name="dinhKyId" value="@dk.DinhKyID" />
+                                                <input type="hidden" name="status" value="@TrangThaiDinhKy.TamDung" />
+                                                <button type="submit" class="btn btn-sm btn-outline-warning">Tạm dừng</button>
+                                            </form>
+                                        }
+                                        else if (dk.TrangThai == TrangThaiDinhKy.TamDung)
+                                        {
+                                            <form asp-action="UpdateRecurringStatus" method="post" class="d-inline">
+                                                <input type="hidden" name="dinhKyId" value="@dk.DinhKyID" />
+                                                <input type="hidden" name="status" value="@TrangThaiDinhKy.HoatDong" />
+                                                <button type="submit" class="btn btn-sm btn-outline-success">Tiếp tục</button>
+                                            </form>
+                                        }
+                                        @if (dk.TrangThai != TrangThaiDinhKy.DaHuy)
+                                        {
+                                            <form asp-action="UpdateRecurringStatus" method="post" class="d-inline">
+                                                <input type="hidden" name="dinhKyId" value="@dk.DinhKyID" />
+                                                <input type="hidden" name="status" value="@TrangThaiDinhKy.DaHuy" />
+                                                <button type="submit" class="btn btn-sm btn-outline-danger">Hủy</button>
+                                            </form>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+</div>

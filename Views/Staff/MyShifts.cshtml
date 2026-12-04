@@ -1,0 +1,58 @@
+@model StaffShiftsViewModel
+@{
+    ViewData["Title"] = "Lịch ca làm & Phản hồi đánh giá";
+}
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="card-clean p-4 h-100">
+            <h5 class="fw-bold mb-3">Lịch phân ca của tôi (PhanCa)</h5>
+            @if (!Model.MyShifts.Any())
+            {
+                <p class="text-muted">Chưa có lịch phân ca.</p>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0">
+                        <thead class="table-light">
+                            <tr><th>Ngày làm</th><th>Ca</th><th>Trạng thái</th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var (pc, ca) in Model.MyShifts)
+                            {
+                                <tr>
+                                    <td class="fw-semibold">@pc.NgayLam.ToString("dd/MM/yyyy")</td>
+                                    <td>@ca.TenCa <div class="small text-muted">@ca.TimeRange</div></td>
+                                    <td><span class="badge badge-soft-info">@SqlLabelExtensions.PhanCaStatusLabel(pc.TrangThai)</span></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="card-clean p-4 h-100">
+            <h5 class="fw-bold mb-3">Đánh giá sân từ khách hàng (DanhGia)</h5>
+            @foreach (var (dg, ct, san, kh) in Model.PendingReviews)
+            {
+                <div class="border rounded-3 p-3 mb-3">
+                    <div class="d-flex justify-content-between">
+                        <strong>@kh.HoTen — @san.TenSan</strong>
+                        <span class="text-warning">@(new string('★', dg.SoSao))</span>
+                    </div>
+                    <div class="small text-muted mb-1">@ct.BatDau.ToString("dd/MM/yyyy HH:mm")</div>
+                    <p class="mb-2">@dg.BinhLuan</p>
+                    <form asp-action="ReplyReview" method="post" class="d-flex gap-2">
+                        <input type="hidden" name="danhGiaId" value="@dg.DanhGiaID" />
+                        <input name="phanHoi" class="form-control form-control-sm" value="@dg.PhanHoi" placeholder="Nhập phản hồi cho khách hàng..." required />
+                        <button type="submit" class="btn btn-sm btn-gp text-nowrap">Lưu phản hồi</button>
+                    </form>
+                </div>
+            }
+        </div>
+    </div>
+</div>

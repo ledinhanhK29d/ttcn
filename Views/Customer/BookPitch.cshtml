@@ -3,53 +3,58 @@
     ViewData["Title"] = "Đặt sân trực tuyến";
 }
 
-<form asp-action="BookPitch" method="post" id="bookingForm">
+<form asp-action="BookPitch" method="post">
     <div class="row g-4">
         <div class="col-lg-8">
             <div class="card-clean p-4 mb-4">
-                <h5 class="fw-bold mb-3">1. Chọn sân bóng & khung giờ</h5>
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="fw-bold mb-0">1. Chọn sân bóng & Thời gian (độ chính xác phút)</h5>
+                    <a asp-action="RecurringBookings" class="btn btn-sm btn-outline-success">🔁 Đặt lịch định kỳ?</a>
+                </div>
                 <div class="row g-3">
                     <div class="col-md-6">
                         <label class="form-label fw-semibold">Sân bóng</label>
-                        <select asp-for="PitchId" class="form-select" id="pitchSelect">
-                            @foreach (var p in Model.Pitches)
+                        <select asp-for="SanID" class="form-select">
+                            @foreach (var s in Model.Sans)
                             {
-                                var t = Model.PitchTypes.FirstOrDefault(x => x.Id == p.PitchTypeId);
-                                <option value="@p.Id" data-type="@p.PitchTypeId">@p.Name (@t?.Name)</option>
+                                var l = Model.LoaiSans.FirstOrDefault(x => x.LoaiSanID == s.LoaiSanID);
+                                <option value="@s.SanID">@s.TenSan (@l?.TenLoai) - @SqlLabelExtensions.SanStatusLabel(s.TrangThai)</option>
                             }
                         </select>
                     </div>
                     <div class="col-md-6">
                         <label class="form-label fw-semibold">Ngày đá</label>
-                        <input asp-for="BookingDate" type="date" class="form-control" min="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                        <input asp-for="NgayDat" type="date" class="form-control" required />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Giờ bắt đầu</label>
+                        <input asp-for="GioBatDau" type="time" step="60" class="form-control" required />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Giờ kết thúc</label>
+                        <input asp-for="GioKetThuc" type="time" step="60" class="form-control" required />
                     </div>
                     <div class="col-12">
-                        <label class="form-label fw-semibold">Khung giờ thi đấu</label>
-                        <select asp-for="TimeSlotId" class="form-select" id="slotSelect">
-                            @foreach (var s in Model.TimeSlots)
-                            {
-                                <option value="@s.Id" data-type="@s.PitchTypeId" data-price="@s.Price">
-                                    @s.SlotName (@s.TimeRange) — @s.Price.ToString("N0") đ @(s.IsPeakHour ? "[Giờ vàng]" : "")
-                                </option>
-                            }
-                        </select>
+                        <div class="small text-muted bg-light p-2 rounded">
+                            Hệ thống tính tiền theo đơn giá của sân và số phút sử dụng trong từng khung giờ.
+                        </div>
                     </div>
                 </div>
             </div>
 
             <div class="card-clean p-4 mb-4">
-                <h5 class="fw-bold mb-3">2. Đặt thêm dịch vụ đi kèm (tùy chọn)</h5>
+                <h5 class="fw-bold mb-3">2. Dịch vụ đi kèm (DichVu)</h5>
                 <div class="row g-2">
-                    @foreach (var svc in Model.Services)
+                    @foreach (var dv in Model.DichVus)
                     {
                         <div class="col-md-6">
-                            <label class="border rounded-3 p-2 d-flex align-items-center justify-content-between cursor-pointer h-100">
+                            <label class="border rounded-3 p-2 d-flex align-items-center justify-content-between h-100">
                                 <div class="form-check m-0">
-                                    <input class="form-check-input service-cb" type="checkbox" name="SelectedServiceIds" value="@svc.Id" data-price="@svc.Price" />
-                                    <span class="form-check-label fw-semibold small">@svc.Name</span>
-                                    <div class="text-muted" style="font-size: 0.75rem;">@svc.Category • @svc.Unit</div>
+                                    <input class="form-check-input" type="checkbox" name="SelectedDichVuIDs" value="@dv.DichVuID" />
+                                    <span class="form-check-label fw-semibold small">@dv.TenDichVu</span>
+                                    <div class="text-muted" style="font-size: 0.75rem;">@SqlLabelExtensions.LoaiDichVuLabel(dv.LoaiDichVu) • @dv.DonViTinh</div>
                                 </div>
-                                <span class="fw-bold text-success small">@svc.Price.ToString("N0") đ</span>
+                                <span class="fw-bold text-success small">@dv.DonGia.ToString("N0") đ</span>
                             </label>
                         </div>
                     }
@@ -61,23 +66,23 @@
                 <div class="row g-3">
                     <div class="col-md-6">
                         <label class="form-label fw-semibold">Mã khuyến mãi</label>
-                        <input asp-for="PromoCode" class="form-control text-uppercase" placeholder="VD: SANGSOM15, THANHVIEN10" />
-                        @if (Model.ActivePromotions.Any())
-                        {
-                            <div class="mt-2 d-flex flex-wrap gap-1">
-                                @foreach (var pr in Model.ActivePromotions)
-                                {
-                                    <button type="button" class="btn btn-sm btn-outline-success py-0 px-2"
-                                            onclick="document.getElementById('PromoCode').value='@pr.Code'">
-                                        @pr.Code (-@pr.DiscountPercent%)
-                                    </button>
-                                }
-                            </div>
-                        }
+                        <input asp-for="MaKhuyenMai" class="form-control text-uppercase" placeholder="VD: SAN10, GIAM50K" />
+                        <div class="mt-2 d-flex flex-wrap gap-1">
+                            @foreach (var km in Model.KhuyenMais)
+                            {
+                                var pitchIds = Model.PromotionPitches.GetValueOrDefault(km.KhuyenMaiID);
+                                <button type="button" class="btn btn-sm btn-outline-success py-0 px-2"
+                                        hidden="@(pitchIds is not null && !pitchIds.Contains(Model.SanID))"
+                                        data-promo-code="@km.MaKhuyenMai"
+                                        data-promo-pitches="@(pitchIds is null ? "*" : string.Join(",", pitchIds))">
+                                    @km.MaKhuyenMai (@(km.LoaiGiam == LoaiGiamGia.PhanTram ? $"-{km.GiaTriGiam}%" : $"-{km.GiaTriGiam:N0}đ"))
+                                </button>
+                            }
+                        </div>
                     </div>
                     <div class="col-md-6">
-                        <label class="form-label fw-semibold">Ghi chú cho nhân viên sân</label>
-                        <input asp-for="Notes" class="form-control" placeholder="VD: Chuẩn bị thêm đá lạnh, áo bib..." />
+                        <label class="form-label fw-semibold">Ghi chú</label>
+                        <input asp-for="GhiChu" class="form-control" placeholder="Yêu cầu thêm cho sân..." />
                     </div>
                 </div>
             </div>
@@ -85,77 +90,53 @@
 
         <div class="col-lg-4">
             <div class="card-clean p-4 position-sticky" style="top: 84px;">
-                <h5 class="fw-bold mb-3">Tóm tắt đơn đặt sân</h5>
-                <div class="d-flex justify-content-between mb-2">
-                    <span class="text-muted">Tiền sân dự kiến:</span>
-                    <strong id="summaryPitchPrice">0 đ</strong>
+                <h5 class="fw-bold mb-3">4. Đặt cọc (ThanhToan)</h5>
+                <div class="form-check mb-3">
+                    <input asp-for="DatCocNgay" class="form-check-input" type="checkbox" />
+                    <label asp-for="DatCocNgay" class="form-check-label fw-semibold">Thực hiện đặt cọc ngay</label>
                 </div>
-                <div class="d-flex justify-content-between mb-2">
-                    <span class="text-muted">Dịch vụ đi kèm:</span>
-                    <strong id="summaryServicePrice">0 đ</strong>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Số tiền cọc (VNĐ)</label>
+                    <input asp-for="SoTienDatCoc" type="number" step="10000" min="0" class="form-control" />
                 </div>
-                <hr />
-                <div class="d-flex justify-content-between mb-3 fs-5">
-                    <span class="fw-bold">Tổng cộng:</span>
-                    <strong class="text-success" id="summaryTotal">0 đ</strong>
-                </div>
-
-                <div class="form-check p-3 rounded-3 bg-light mb-3">
-                    <input asp-for="PayDepositNow" class="form-check-input ms-0 me-2" type="checkbox" />
-                    <label asp-for="PayDepositNow" class="form-check-label fw-semibold">
-                        Đặt cọc ngay (@Model.DepositPercent%: <span id="summaryDeposit">0 đ</span>)
-                    </label>
-                    <div class="small text-muted mt-1">Thanh toán cọc giúp giữ sân ưu tiên ngay lập tức.</div>
+                <div class="mb-4">
+                    <label class="form-label small fw-semibold">Phương thức thanh toán</label>
+                    <select asp-for="PhuongThucCoc" class="form-select">
+                        @foreach (var pt in PhuongThucThanhToan.All)
+                        {
+                            <option value="@pt">@SqlLabelExtensions.PhuongThucLabel(pt)</option>
+                        }
+                    </select>
                 </div>
 
-                <button type="submit" class="btn btn-gp w-100 py-2 fw-bold">Xác nhận đặt sân</button>
-                <a asp-controller="Home" asp-action="PricingAndSchedule" class="btn btn-outline-secondary w-100 mt-2">Xem lại lịch sân trống</a>
+                <button type="submit" class="btn btn-gp w-100 py-2 fw-bold">Gửi yêu cầu đặt sân</button>
+                <a asp-controller="Home" asp-action="PricingAndSchedule" class="btn btn-outline-secondary w-100 mt-2">Xem lịch sân trống</a>
             </div>
         </div>
     </div>
 </form>
 
+
 @section Scripts {
-<script>
-    (function () {
-        const pitchSelect = document.getElementById('pitchSelect');
-        const slotSelect = document.getElementById('slotSelect');
-        const serviceCbs = document.querySelectorAll('.service-cb');
-        const depositPct = @Model.DepositPercent;
+    <script>
+        const pitchSelect = document.getElementById('SanID');
+        const promoInput = document.getElementById('MaKhuyenMai');
+        const promos = document.querySelectorAll('[data-promo-code]');
 
-        function filterSlotsByPitch() {
-            const typeId = pitchSelect.selectedOptions[0]?.dataset.type;
-            let firstVisible = null;
-            Array.from(slotSelect.options).forEach(opt => {
-                const match = opt.dataset.type === typeId;
-                opt.hidden = !match;
-                opt.disabled = !match;
-                if (match && !firstVisible) firstVisible = opt;
+        function updateAvailablePromotions() {
+            promos.forEach(button => {
+                const scope = button.dataset.promoPitches;
+                button.hidden = scope !== '*' && !scope.split(',').includes(pitchSelect.value);
+                if (button.hidden && promoInput.value === button.dataset.promoCode) {
+                    promoInput.value = '';
+                }
             });
-            if (slotSelect.selectedOptions[0]?.disabled && firstVisible) {
-                slotSelect.value = firstVisible.value;
-            }
-            recalc();
         }
 
-        function recalc() {
-            const slotPrice = Number(slotSelect.selectedOptions[0]?.dataset.price || 0);
-            let svcTotal = 0;
-            serviceCbs.forEach(cb => {
-                if (cb.checked) svcTotal += Number(cb.dataset.price || 0);
-            });
-            const total = slotPrice + svcTotal;
-            const dep = Math.round(total * depositPct / 100);
-            document.getElementById('summaryPitchPrice').textContent = slotPrice.toLocaleString('vi-VN') + ' đ';
-            document.getElementById('summaryServicePrice').textContent = svcTotal.toLocaleString('vi-VN') + ' đ';
-            document.getElementById('summaryTotal').textContent = total.toLocaleString('vi-VN') + ' đ';
-            document.getElementById('summaryDeposit').textContent = dep.toLocaleString('vi-VN') + ' đ';
-        }
-
-        pitchSelect.addEventListener('change', filterSlotsByPitch);
-        slotSelect.addEventListener('change', recalc);
-        serviceCbs.forEach(cb => cb.addEventListener('change', recalc));
-        filterSlotsByPitch();
-    })();
-</script>
+        promos.forEach(button => button.addEventListener('click', () => {
+            promoInput.value = button.dataset.promoCode;
+        }));
+        pitchSelect.addEventListener('change', updateAvailablePromotions);
+        updateAvailablePromotions();
+    </script>
 }

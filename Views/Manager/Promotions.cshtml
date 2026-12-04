@@ -1,73 +1,126 @@
-@model List<Promotion>
+@model ManagerPromotionsViewModel
+@using System.Globalization
 @{
     ViewData["Title"] = "Quản lý khuyến mãi";
+    var promotion = Model.EditingPromotion;
+    var scope = promotion is null ? null : Model.PitchScopes.GetValueOrDefault(promotion.KhuyenMaiID);
 }
 
-<div class="card-clean p-4">
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h5 class="fw-bold mb-0">Chương trình khuyến mãi & Mã giảm giá</h5>
-        <button type="button" class="btn btn-gp btn-sm fw-semibold" data-bs-toggle="modal" data-bs-target="#addPromoModal">+ Tạo khuyến mãi</button>
-    </div>
-
-    <div class="table-responsive">
-        <table class="table align-middle mb-0">
-            <thead class="table-light">
-                <tr>
-                    <th>Mã code</th>
-                    <th>Tên chương trình</th>
-                    <th>Mức giảm</th>
-                    <th>Đơn tối thiểu</th>
-                    <th>Thời gian áp dụng</th>
-                    <th>Trạng thái</th>
-                    <th class="text-end">Thao tác</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var pr in Model)
-                {
-                    <tr>
-                        <td><code class="fw-bold fs-6">@pr.Code</code></td>
-                        <td class="fw-semibold">@pr.Title</td>
-                        <td><span class="badge badge-soft-warning">-@pr.DiscountPercent% (tối đa @pr.MaxDiscount.ToString("N0") đ)</span></td>
-                        <td>@pr.MinOrderAmount.ToString("N0") đ</td>
-                        <td class="small">@pr.StartDate.ToString("dd/MM/yyyy") - @pr.EndDate.ToString("dd/MM/yyyy")</td>
-                        <td>
-                            <span class="badge @(pr.IsActive ? "badge-soft-success" : "badge-soft-danger")">
-                                @(pr.IsActive ? "Đang chạy" : "Đã tắt")
-                            </span>
-                        </td>
-                        <td class="text-end">
-                            <form asp-action="TogglePromotionStatus" method="post" class="d-inline">
-                                <input type="hidden" name="id" value="@pr.Id" />
-                                <button type="submit" class="btn btn-sm btn-outline-secondary">@(pr.IsActive ? "Tắt mã" : "Bật mã")</button>
-                            </form>
-                        </td>
-                    </tr>
-                }
-            </tbody>
-        </table>
-    </div>
-</div>
-
-<div class="modal fade" id="addPromoModal" tabindex="-1">
-    <div class="modal-dialog">
-        <form asp-action="SavePromotion" method="post" class="modal-content">
-            <div class="modal-header"><h6 class="modal-title fw-bold">Tạo mã khuyến mãi mới</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
-            <div class="modal-body">
-                <input type="hidden" name="IsActive" value="true" />
-                <div class="mb-2"><label class="form-label small fw-semibold">Mã khuyến mãi</label><input name="Code" class="form-control text-uppercase" placeholder="VD: CUOITUAN20" required /></div>
-                <div class="mb-2"><label class="form-label small fw-semibold">Tên chương trình</label><input name="Title" class="form-control" required /></div>
-                <div class="row g-2 mb-2">
-                    <div class="col-4"><label class="form-label small fw-semibold">Giảm (%)</label><input type="number" name="DiscountPercent" class="form-control" value="10" min="1" max="100" required /></div>
-                    <div class="col-4"><label class="form-label small fw-semibold">Tối đa (đ)</label><input type="number" name="MaxDiscount" class="form-control" value="150000" required /></div>
-                    <div class="col-4"><label class="form-label small fw-semibold">Đơn từ (đ)</label><input type="number" name="MinOrderAmount" class="form-control" value="250000" required /></div>
-                </div>
-                <div class="row g-2">
-                    <div class="col-6"><label class="form-label small fw-semibold">Từ ngày</label><input type="date" name="StartDate" class="form-control" value="@DateTime.Today.ToString("yyyy-MM-dd")" required /></div>
-                    <div class="col-6"><label class="form-label small fw-semibold">Đến ngày</label><input type="date" name="EndDate" class="form-control" value="@DateTime.Today.AddDays(30).ToString("yyyy-MM-dd")" required /></div>
-                </div>
+<div class="card-clean p-4 mb-4">
+    <h5 class="fw-bold mb-3">@(promotion is null ? "Thêm khuyến mãi" : $"Sửa khuyến mãi {promotion.MaKhuyenMai}")</h5>
+    <form asp-action="SavePromotion" method="post" class="row g-3">
+        @if (promotion is not null)
+        {
+            <input type="hidden" name="KhuyenMaiID" value="@promotion.KhuyenMaiID" />
+        }
+        <div class="col-md-3">
+            <label for="promo-code" class="form-label">Mã khuyến mãi</label>
+            <input id="promo-code" name="MaKhuyenMai" value="@promotion?.MaKhuyenMai" maxlength="50" class="form-control text-uppercase" required />
+        </div>
+        <div class="col-md-5">
+            <label for="promo-name" class="form-label">Tên khuyến mãi</label>
+            <input id="promo-name" name="TenKhuyenMai" value="@promotion?.TenKhuyenMai" maxlength="150" class="form-control" required />
+        </div>
+        <div class="col-md-2">
+            <label for="promo-type" class="form-label">Loại giảm</label>
+            <select id="promo-type" name="LoaiGiam" class="form-select">
+                <option value="@LoaiGiamGia.PhanTram" selected="@(promotion?.LoaiGiam != LoaiGiamGia.SoTien)">Phần trăm</option>
+                <option value="@LoaiGiamGia.SoTien" selected="@(promotion?.LoaiGiam == LoaiGiamGia.SoTien)">Số tiền (đ)</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label for="promo-discount" class="form-label">Mức giảm</label>
+            <input id="promo-discount" type="number" name="GiaTriGiam" value="@promotion?.GiaTriGiam.ToString(CultureInfo.InvariantCulture)" min="0.01" step="0.01" class="form-control" required />
+        </div>
+        <div class="col-md-4">
+            <label for="promo-from" class="form-label">Bắt đầu áp dụng</label>
+            <input id="promo-from" type="datetime-local" name="TuNgay" value="@promotion?.TuNgay.ToString("yyyy-MM-ddTHH:mm:ss")" step="1" class="form-control" required />
+        </div>
+        <div class="col-md-4">
+            <label for="promo-until" class="form-label">Kết thúc áp dụng</label>
+            <input id="promo-until" type="datetime-local" name="DenNgay" value="@promotion?.DenNgay.ToString("yyyy-MM-ddTHH:mm:ss")" step="1" class="form-control" required />
+        </div>
+        <div class="col-md-4">
+            <label for="promo-status" class="form-label">Trạng thái</label>
+            <select id="promo-status" name="TrangThai" class="form-select">
+                <option value="true" selected="@(promotion?.TrangThai != false)">Hoạt động</option>
+                <option value="false" selected="@(promotion?.TrangThai == false)">Ngừng áp dụng</option>
+            </select>
+        </div>
+        <fieldset class="col-12">
+            <legend class="form-label fs-6">Sân áp dụng</legend>
+            <div class="form-check">
+                <input id="promo-all-pitches" type="checkbox" name="allPitches" value="true" checked="@(promotion is not null && scope is null)" class="form-check-input" />
+                <label for="promo-all-pitches" class="form-check-label">Tất cả sân</label>
             </div>
-            <div class="modal-footer"><button type="submit" class="btn btn-gp">Lưu khuyến mãi</button></div>
-        </form>
-    </div>
+            <div id="promo-pitch-options" class="d-flex flex-wrap gap-3 mt-2">
+                @foreach (var pitch in Model.Pitches)
+                {
+                    <div class="form-check">
+                        <input id="promo-pitch-@pitch.SanID" type="checkbox" name="pitchIds" value="@pitch.SanID" checked="@(scope?.Contains(pitch.SanID) == true)" class="form-check-input" />
+                        <label for="promo-pitch-@pitch.SanID" class="form-check-label">@pitch.TenSan</label>
+                    </div>
+                }
+            </div>
+        </fieldset>
+        <div class="col-12">
+            <button type="submit" class="btn btn-gp">Lưu khuyến mãi</button>
+            @if (promotion is not null)
+            {
+                <a asp-action="Promotions" class="btn btn-outline-secondary">Hủy sửa</a>
+            }
+        </div>
+    </form>
 </div>
+
+<div class="card-clean p-4">
+    <h5 class="fw-bold mb-3">Danh sách khuyến mãi</h5>
+    @if (Model.Promotions.Count == 0)
+    {
+        <p class="text-muted mb-0">Chưa có khuyến mãi.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead class="table-light">
+                    <tr><th>Mã</th><th>Tên khuyến mãi</th><th>Mức giảm</th><th>Thời gian áp dụng</th><th>Sân áp dụng</th><th>Trạng thái</th><th class="text-end">Thao tác</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model.Promotions)
+                    {
+                        var ids = Model.PitchScopes.GetValueOrDefault(item.KhuyenMaiID);
+                        var names = Model.Pitches.Where(p => ids?.Contains(p.SanID) == true).Select(p => p.TenSan).ToList();
+                        <tr>
+                            <td class="fw-bold">@item.MaKhuyenMai</td>
+                            <td>@item.TenKhuyenMai</td>
+                            <td class="fw-semibold text-success">@(item.LoaiGiam == LoaiGiamGia.PhanTram ? $"{item.GiaTriGiam:0.##}%" : $"{item.GiaTriGiam:N2} đ")</td>
+                            <td>@item.TuNgay.ToString("dd/MM/yyyy HH:mm:ss") <span class="text-muted">đến</span> @item.DenNgay.ToString("dd/MM/yyyy HH:mm:ss")</td>
+                            <td>@(ids is null ? "Tất cả sân" : names.Count > 0 ? string.Join(", ", names) : "Chưa có sân")</td>
+                            <td><span class="badge @(item.TrangThai ? "badge-soft-success" : "badge-soft-danger")">@(item.TrangThai ? "Hoạt động" : "Ngừng áp dụng")</span></td>
+                            <td class="text-end text-nowrap">
+                                <a asp-action="Promotions" asp-route-edit="@item.KhuyenMaiID" class="btn btn-sm btn-outline-primary">Sửa</a>
+                                <form asp-action="DeletePromotion" method="post" class="d-inline" onsubmit="return confirm('Xóa khuyến mãi này? Khuyến mãi đã dùng sẽ được ngừng để giữ lịch sử.');">
+                                    <input type="hidden" name="id" value="@item.KhuyenMaiID" />
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Xóa</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <script>
+        const allPitches = document.getElementById('promo-all-pitches');
+        const pitchOptions = document.querySelectorAll('#promo-pitch-options input');
+        function updatePromotionPitchOptions() {
+            pitchOptions.forEach(option => option.disabled = allPitches.checked);
+        }
+        allPitches.addEventListener('change', updatePromotionPitchOptions);
+        updatePromotionPitchOptions();
+    </script>
+}

@@ -6,48 +6,52 @@ namespace SanBongMVC.Controllers;
 
 public class AccountController : Controller
 {
-    private readonly MockDataService _data;
+    private readonly QuanLySanBongService _db;
     private readonly UserContextService _userContext;
 
-    public AccountController(MockDataService data, UserContextService userContext)
+    public AccountController(QuanLySanBongService db, UserContextService userContext)
     {
-        _data = data;
+        _db = db;
         _userContext = userContext;
+    }
+
+    private List<(NguoiDung User, VaiTro Role)> GetDemoAccounts()
+    {
+        return _userContext.SampleAccounts
+            .Select(u => (u, _db.VaiTros.First(v => v.VaiTroID == u.VaiTroID)))
+            .ToList();
     }
 
     [HttpGet]
     public IActionResult Login()
     {
-        return View(new LoginViewModel
-        {
-            DemoAccounts = _data.Accounts.ToList()
-        });
+        return View(new LoginViewModel { DemoAccounts = GetDemoAccounts() });
     }
 
     [HttpPost]
     public IActionResult Login(LoginViewModel model)
     {
-        var acc = _data.Accounts.FirstOrDefault(a =>
-            a.Username.Equals(model.Username.Trim(), StringComparison.OrdinalIgnoreCase)
-            && a.Password == model.Password);
-
-        if (acc == null)
+        if (!ModelState.IsValid)
         {
-            model.ErrorMessage = "Tên đăng nhập hoặc mật khẩu không đúng.";
-            model.DemoAccounts = _data.Accounts.ToList();
+            model.DemoAccounts = GetDemoAccounts();
             return View(model);
         }
 
-        if (acc.IsLocked)
+        var sample = model.Password == "123"
+            ? _userContext.SampleAccounts.FirstOrDefault(u => u.Email.Equals(model.Email.Trim(), StringComparison.OrdinalIgnoreCase))
+            : null;
+        var res = sample is null ? _db.Authenticate(model.Email, model.Password) : (Success: true, Message: "Đăng nhập mẫu thành công.", User: sample);
+        if (!res.Success || res.User == null)
         {
-            model.ErrorMessage = "Tài khoản này đang bị khóa. Vui lòng liên hệ Quản trị viên.";
-            model.DemoAccounts = _data.Accounts.ToList();
+            model.ErrorMessage = res.Message;
+            model.DemoAccounts = GetDemoAccounts();
             return View(model);
         }
 
-        _userContext.SignIn(acc);
-        TempData["Success"] = $"Đăng nhập thành công với vai trò {acc.Role.ToVietnamese()} ({acc.FullName}).";
-        return RedirectToRoleHome(acc.Role);
+        _userContext.SignIn(res.User);
+        var role = _db.ResolveRole(res.User.VaiTroID);
+        TempData["Success"] = $"Đăng nhập thành công ({res.User.HoTen} - {role.ToVietnamese()}).";
+        return RedirectToRoleHome(role);
     }
 
     [HttpGet]
@@ -59,29 +63,18 @@ public class AccountController : Controller
     [HttpPost]
     public IActionResult Register(RegisterViewModel model)
     {
-        if (!ModelState.IsValid)
+        if (!ModelState.IsValid) return View(model);
+
+        var res = _db.RegisterCustomer(model);
+        if (!res.Success || res.User == null)
         {
+            model.ErrorMessage = res.Message;
             return View(model);
         }
 
-        var result = _data.RegisterCustomerAccount(model);
-        if (!result.Success || result.Account == null)
-        {
-            model.ErrorMessage = result.Message;
-            return View(model);
-        }
-
-        _userContext.SignIn(result.Account);
-        TempData["Success"] = $"{result.Message} Bạn đã được đăng nhập với vai trò Khách hàng.";
+        _userContext.SignIn(res.User);
+        TempData["Success"] = $"{res.Message} Bạn đã được đăng nhập với vai trò Khách hàng.";
         return RedirectToAction("BookPitch", "Customer");
-    }
-
-    [HttpPost]
-    public IActionResult SwitchRole(UserRole role)
-    {
-        _userContext.SwitchToRole(role);
-        TempData["Success"] = $"Đã chuyển sang giao diện vai trò: {role.ToVietnamese()}";
-        return RedirectToRoleHome(role);
     }
 
     [HttpPost]

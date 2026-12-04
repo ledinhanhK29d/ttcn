@@ -9,40 +9,40 @@ namespace SanBongMVC.Controllers;
 [RoleAuthorize(UserRole.Admin)]
 public class AdminController : Controller
 {
-    private readonly MockDataService _data;
+    private readonly QuanLySanBongService _db;
     private readonly UserContextService _userContext;
 
-    public AdminController(MockDataService data, UserContextService userContext)
+    public AdminController(QuanLySanBongService db, UserContextService userContext)
     {
-        _data = data;
+        _db = db;
         _userContext = userContext;
     }
 
-    // 1. Quản lý tài khoản & 4. Khóa, mở khóa tài khoản
+    private int AdminId => (_userContext.CurrentUser ?? throw new InvalidOperationException("Yêu cầu đăng nhập.")).NguoiDungID;
+
+    // 1 & 4. NguoiDung (Quan ly & Khoa/Mo khoa)
     [HttpGet]
-    public IActionResult Accounts(UserRole? role, string? keyword)
+    public IActionResult Accounts(int? vaiTroId, string? keyword)
     {
-        ViewBag.FilterRole = role;
+        ViewBag.VaiTros = _db.VaiTros.ToList();
+        ViewBag.FilterVaiTroID = vaiTroId;
         ViewBag.Keyword = keyword;
-        var query = _data.Accounts.AsEnumerable();
-        if (role.HasValue)
-            query = query.Where(a => a.Role == role.Value);
+
+        var query = _db.NguoiDungs.AsEnumerable();
+        if (vaiTroId.HasValue) query = query.Where(u => u.VaiTroID == vaiTroId.Value);
         if (!string.IsNullOrWhiteSpace(keyword))
         {
             var kw = keyword.Trim().ToLowerInvariant();
-            query = query.Where(a => a.Username.ToLowerInvariant().Contains(kw)
-                || a.FullName.ToLowerInvariant().Contains(kw)
-                || a.Email.ToLowerInvariant().Contains(kw));
+            query = query.Where(u => u.HoTen.ToLowerInvariant().Contains(kw) || u.Email.ToLowerInvariant().Contains(kw));
         }
-        return View(query.OrderByDescending(a => a.Role).ThenBy(a => a.Id).ToList());
+
+        return View(query.OrderByDescending(u => u.VaiTroID).ThenBy(u => u.NguoiDungID).ToList());
     }
 
     [HttpPost]
-    public IActionResult SaveAccount(UserAccount model)
+    public IActionResult SaveAccount(NguoiDung model, string? password)
     {
-        if (model.Id == 0 && string.IsNullOrWhiteSpace(model.Password))
-            model.Password = "123";
-        var res = _data.SaveAccount(model);
+        var res = _db.SaveNguoiDung(model, password, AdminId);
         TempData[res.Success ? "Success" : "Error"] = res.Message;
         return RedirectToAction(nameof(Accounts));
     }
@@ -50,126 +50,128 @@ public class AdminController : Controller
     [HttpPost]
     public IActionResult ToggleLock(int id)
     {
-        var res = _data.ToggleAccountLock(id);
+        var res = _db.ToggleNguoiDungLock(id, AdminId);
         TempData[res.Success ? "Success" : "Error"] = res.Message;
         return RedirectToAction(nameof(Accounts));
     }
 
-    // 2. Quản lý vai trò
+    // 2. VaiTro
     [HttpGet]
     public IActionResult Roles()
     {
-        ViewBag.Accounts = _data.Accounts.ToList();
-        return View(_data.Roles.ToList());
+        ViewBag.NguoiDungs = _db.NguoiDungs.ToList();
+        ViewBag.VaiTroQuyens = _db.VaiTroQuyens.ToList();
+        return View(_db.VaiTros.ToList());
     }
 
     [HttpPost]
-    public IActionResult SaveRole(UserRole role, string displayName, string description)
+    public IActionResult SaveRole(int vaiTroId, string moTa)
     {
-        _data.UpdateRoleDefinition(role, displayName, description);
-        TempData["Success"] = $"Đã cập nhật thông tin vai trò {displayName}.";
+        _db.SaveVaiTro(vaiTroId, moTa, AdminId);
+        TempData["Success"] = "Đã cập nhật mô tả vai trò.";
         return RedirectToAction(nameof(Roles));
     }
 
-    // 3. Phân quyền người dùng
+    // 3. Quyen & VaiTro_Quyen
     [HttpGet]
-    public IActionResult Permissions(int? userId)
+    public IActionResult Permissions()
     {
-        var vm = new AdminPermissionsViewModel
+        return View(new AdminPermissionsViewModel
         {
-            AllPermissions = MockDataService.AllPermissionsCatalog.Keys.ToList(),
-            PermissionLabels = MockDataService.AllPermissionsCatalog,
-            Roles = _data.Roles.ToList(),
-            Accounts = _data.Accounts.ToList(),
-            SelectedUserId = userId ?? _data.Accounts.FirstOrDefault()?.Id
-        };
-        return View(vm);
+            VaiTros = _db.VaiTros.ToList(),
+            Quyens = _db.Quyens.ToList(),
+            VaiTroQuyens = _db.VaiTroQuyens.ToList()
+        });
     }
 
     [HttpPost]
-    public IActionResult SaveRolePermissions(UserRole role, List<string>? permissions)
+    public IActionResult SaveRolePermissions(int vaiTroId, List<int>? quyenIds)
     {
-        _data.SaveRolePermissions(role, permissions ?? new List<string>());
-        TempData["Success"] = $"Đã cập nhật ma trận quyền cho vai trò {role.ToVietnamese()}.";
+        _db.SaveVaiTroPermissions(vaiTroId, quyenIds ?? new List<int>(), AdminId);
+        TempData["Success"] = "Đã lưu phân quyền cho vai trò.";
         return RedirectToAction(nameof(Permissions));
     }
 
-    [HttpPost]
-    public IActionResult SaveUserPermissions(int userId, List<string>? permissions)
-    {
-        _data.SaveUserCustomPermissions(userId, permissions ?? new List<string>());
-        TempData["Success"] = "Đã lưu quyền bổ sung riêng cho người dùng.";
-        return RedirectToAction(nameof(Permissions), new { userId });
-    }
-
-    // 5. Quản lý cấu hình hệ thống
+    // 5. CauHinh (Key-Value)
     [HttpGet]
     public IActionResult SystemConfig()
     {
-        return View(_data.Config);
+        ViewBag.Users = _db.NguoiDungs.ToDictionary(u => u.NguoiDungID, u => u.HoTen);
+        return View(_db.CauHinhs.Where(c => !QuanLySanBongService.IsOperationalSetting(c.MaCauHinh)).OrderBy(c => c.CauHinhID).ToList());
     }
 
     [HttpPost]
-    public IActionResult SystemConfig(SystemConfig model)
+    public IActionResult SaveCauHinh(string maCauHinh, string giaTri)
     {
-        _data.SaveConfig(model);
-        TempData["Success"] = "Đã lưu cấu hình hệ thống.";
+        if (string.IsNullOrWhiteSpace(maCauHinh) || QuanLySanBongService.IsOperationalSetting(maCauHinh))
+        {
+            TempData["Error"] = "Mã cấu hình trống hoặc thuộc phần quản lý sân và khuyến mãi.";
+            return RedirectToAction(nameof(SystemConfig));
+        }
+        _db.SaveCauHinh(maCauHinh, giaTri, AdminId);
+        TempData["Success"] = $"Đã lưu cấu hình {maCauHinh}.";
         return RedirectToAction(nameof(SystemConfig));
     }
 
-    // 6. Sao lưu và phục hồi dữ liệu
+    // NhatKy
+    [HttpGet]
+    public IActionResult AuditLogs(string? keyword)
+    {
+        ViewBag.Keyword = keyword;
+        ViewBag.Users = _db.NguoiDungs.ToDictionary(u => u.NguoiDungID, u => u.HoTen);
+        var logs = _db.NhatKys.AsEnumerable();
+        if (!string.IsNullOrWhiteSpace(keyword))
+        {
+            var kw = keyword.Trim().ToLowerInvariant();
+            logs = logs.Where(n => n.HanhDong.ToLowerInvariant().Contains(kw)
+                || (n.DoiTuong?.ToLowerInvariant().Contains(kw) ?? false)
+                || (n.ChiTiet?.ToLowerInvariant().Contains(kw) ?? false));
+        }
+        return View(logs.OrderByDescending(n => n.ThoiGian).ToList());
+    }
+
+    // 6. Backup & Restore
     [HttpGet]
     public IActionResult BackupRestore()
     {
-        var vm = new AdminBackupViewModel
+        return View(new AdminBackupViewModel
         {
-            Backups = _data.Backups.ToList(),
-            TotalPitches = _data.Pitches.Count,
-            TotalBookings = _data.Bookings.Count,
-            TotalAccounts = _data.Accounts.Count,
-            TotalInvoices = _data.Invoices.Count
-        };
-        return View(vm);
+            Backups = _db.Backups.ToList(),
+            SoNguoiDung = _db.NguoiDungs.Count,
+            SoSanBong = _db.SanBongs.Count,
+            SoDatSan = _db.DatSans.Count,
+            SoHoaDon = _db.HoaDons.Count,
+            SoNhatKy = _db.NhatKys.Count
+        });
     }
 
     [HttpPost]
     public IActionResult CreateBackup(string note)
     {
-        var record = _data.CreateBackup(_userContext.DisplayName, note);
-        TempData["Success"] = $"Đã tạo bản sao lưu {record.FileName} ({record.SizeLabel}).";
+        var rec = _db.CreateBackup(_userContext.DisplayName, note, AdminId);
+        TempData["Success"] = $"Đã tạo bản sao lưu {rec.FileName} ({rec.SizeLabel}).";
         return RedirectToAction(nameof(BackupRestore));
     }
 
     [HttpGet]
     public IActionResult DownloadBackup(int id)
     {
-        var record = _data.Backups.FirstOrDefault(b => b.Id == id);
-        if (record == null) return NotFound();
-        var bytes = Encoding.UTF8.GetBytes(record.JsonSnapshot);
-        return File(bytes, "application/json", record.FileName);
+        var rec = _db.Backups.FirstOrDefault(b => b.Id == id);
+        if (rec == null) return NotFound();
+        return File(Encoding.UTF8.GetBytes(rec.JsonSnapshot), "application/json", rec.FileName);
     }
 
     [HttpPost]
     public IActionResult RestoreBackup(int id)
     {
-        var res = _data.RestoreFromBackupId(id);
-        TempData[res.Success ? "Success" : "Error"] = res.Message;
+        TempData["Error"] = "Khôi phục hàng loạt được thực hiện từ bản sao SQL Server đã kiểm tra.";
         return RedirectToAction(nameof(BackupRestore));
     }
 
     [HttpPost]
-    public async Task<IActionResult> RestoreFromFile(IFormFile? backupFile)
+    public IActionResult RestoreFromFile(IFormFile? backupFile)
     {
-        if (backupFile == null || backupFile.Length == 0)
-        {
-            TempData["Error"] = "Vui lòng chọn file sao lưu (.json).";
-            return RedirectToAction(nameof(BackupRestore));
-        }
-
-        using var reader = new StreamReader(backupFile.OpenReadStream(), Encoding.UTF8);
-        var json = await reader.ReadToEndAsync();
-        var res = _data.RestoreFromJson(json);
-        TempData[res.Success ? "Success" : "Error"] = res.Message;
+        TempData["Error"] = "File JSON dùng để xem lại dữ liệu đã xuất. Khôi phục hàng loạt cần bản sao SQL Server.";
         return RedirectToAction(nameof(BackupRestore));
     }
 }

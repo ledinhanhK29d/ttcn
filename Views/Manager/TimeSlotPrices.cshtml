@@ -1,131 +1,151 @@
-@model List<TimeSlotPrice>
+@model ManagerPitchPricesViewModel
+@using System.Globalization
 @{
-    ViewData["Title"] = "Quản lý khung giờ & Bảng giá";
-    var types = ViewBag.PitchTypes as List<PitchType> ?? new();
-    int? filterId = ViewBag.FilterPitchTypeId;
+    ViewData["Title"] = "Khung giờ & Bảng giá theo sân";
+    var pitch = Model.SelectedPitch;
+    var rule = Model.EditingRule;
 }
 
 <div class="card-clean p-4 mb-4">
-    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-        <form method="get" asp-action="TimeSlotPrices" class="d-flex gap-2 align-items-center">
-            <label class="small fw-semibold">Lọc theo loại sân:</label>
-            <select name="pitchTypeId" class="form-select form-select-sm" style="width: auto;" onchange="this.form.submit()">
-                <option value="">Tất cả loại sân</option>
-                @foreach (var t in types)
+    <h5 class="fw-bold mb-3">Chọn sân xem bảng giá</h5>
+    <form method="get" asp-action="TimeSlotPrices" class="row g-3 align-items-end">
+        <div class="col-md-5">
+            <label for="price-pitch" class="form-label">Sân bóng</label>
+            <select id="price-pitch" name="sanId" class="form-select" required>
+                @foreach (var item in Model.Pitches)
                 {
-                    <option value="@t.Id" selected="@(filterId == t.Id)">@t.Name</option>
+                    <option value="@item.SanID" selected="@(pitch?.SanID == item.SanID)">@item.TenSan</option>
                 }
             </select>
-        </form>
-        <button type="button" class="btn btn-gp btn-sm fw-semibold" data-bs-toggle="modal" data-bs-target="#addSlotModal">+ Thêm khung giờ giá</button>
-    </div>
-
-    <div class="table-responsive">
-        <table class="table align-middle table-hover mb-0">
-            <thead class="table-light">
-                <tr>
-                    <th>Loại sân</th>
-                    <th>Tên khung giờ</th>
-                    <th>Thời gian</th>
-                    <th>Phân loại</th>
-                    <th>Đơn giá</th>
-                    <th>Ghi chú</th>
-                    <th class="text-end">Thao tác</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var s in Model)
+        </div>
+        <div class="col-md-4">
+            <label for="price-day" class="form-label">Thứ trong tuần</label>
+            <select id="price-day" name="thu" class="form-select">
+                <option value="">Tất cả các thứ</option>
+                @for (byte day = 2; day <= 8; day++)
                 {
-                    var t = types.FirstOrDefault(x => x.Id == s.PitchTypeId);
-                    <tr>
-                        <td class="fw-semibold">@t?.Name</td>
-                        <td>@s.SlotName</td>
-                        <td><code>@s.TimeRange</code></td>
-                        <td>
-                            @if (s.IsPeakHour)
-                            {
-                                <span class="badge badge-soft-warning">Giờ vàng</span>
-                            }
-                            else
-                            {
-                                <span class="badge badge-soft-success">Giờ thường</span>
-                            }
-                        </td>
-                        <td class="fw-bold text-success">@s.Price.ToString("N0") đ</td>
-                        <td class="small text-muted">@s.Note</td>
-                        <td class="text-end">
-                            <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#editSlot-@s.Id">Sửa giá</button>
-                            <form asp-action="DeleteTimeSlotPrice" method="post" class="d-inline" onsubmit="return confirm('Xóa khung giờ này?');">
-                                <input type="hidden" name="id" value="@s.Id" />
-                                <button type="submit" class="btn btn-sm btn-outline-danger">Xóa</button>
-                            </form>
-                        </td>
-                    </tr>
-
-                    <div class="modal fade" id="editSlot-@s.Id" tabindex="-1">
-                        <div class="modal-dialog">
-                            <form asp-action="SaveTimeSlotPrice" method="post" class="modal-content">
-                                <div class="modal-header"><h6 class="modal-title fw-bold">Chỉnh sửa khung giờ</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
-                                <div class="modal-body">
-                                    <input type="hidden" name="Id" value="@s.Id" />
-                                    <div class="mb-2">
-                                        <label class="form-label small fw-semibold">Loại sân</label>
-                                        <select name="PitchTypeId" class="form-select">
-                                            @foreach (var pt in types)
-                                            {
-                                                <option value="@pt.Id" selected="@(pt.Id == s.PitchTypeId)">@pt.Name</option>
-                                            }
-                                        </select>
-                                    </div>
-                                    <div class="mb-2"><label class="form-label small fw-semibold">Tên khung</label><input name="SlotName" class="form-control" value="@s.SlotName" required /></div>
-                                    <div class="row g-2 mb-2">
-                                        <div class="col-6"><label class="form-label small fw-semibold">Giờ bắt đầu</label><input type="number" name="StartHour" class="form-control" value="@s.StartHour" min="5" max="22" required /></div>
-                                        <div class="col-6"><label class="form-label small fw-semibold">Giờ kết thúc</label><input type="number" name="EndHour" class="form-control" value="@s.EndHour" min="6" max="24" required /></div>
-                                    </div>
-                                    <div class="mb-2"><label class="form-label small fw-semibold">Đơn giá (đ)</label><input type="number" name="Price" class="form-control" value="@s.Price" step="10000" required /></div>
-                                    <div class="form-check mb-2">
-                                        <input type="checkbox" name="IsPeakHour" value="true" class="form-check-input" checked="@s.IsPeakHour" />
-                                        <label class="form-check-label small">Là khung giờ vàng (cao điểm)</label>
-                                    </div>
-                                    <div class="mb-2"><label class="form-label small fw-semibold">Ghi chú</label><input name="Note" class="form-control" value="@s.Note" /></div>
-                                </div>
-                                <div class="modal-footer"><button type="submit" class="btn btn-gp">Lưu</button></div>
-                            </form>
-                        </div>
-                    </div>
+                    <option value="@day" selected="@(Model.Weekday == day)">@SqlLabelExtensions.ThuTrongTuanLabel(day)</option>
                 }
-            </tbody>
-        </table>
-    </div>
+            </select>
+        </div>
+        <div class="col-md-auto"><button type="submit" class="btn btn-gp" disabled="@(pitch is null)">Xem bảng giá</button></div>
+    </form>
 </div>
 
-<div class="modal fade" id="addSlotModal" tabindex="-1">
-    <div class="modal-dialog">
-        <form asp-action="SaveTimeSlotPrice" method="post" class="modal-content">
-            <div class="modal-header"><h6 class="modal-title fw-bold">Thêm khung giờ & bảng giá</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
-            <div class="modal-body">
-                <div class="mb-2">
-                    <label class="form-label small fw-semibold">Loại sân</label>
-                    <select name="PitchTypeId" class="form-select">
-                        @foreach (var pt in types)
-                        {
-                            <option value="@pt.Id">@pt.Name</option>
-                        }
-                    </select>
-                </div>
-                <div class="mb-2"><label class="form-label small fw-semibold">Tên khung</label><input name="SlotName" class="form-control" placeholder="VD: Trưa nắng" required /></div>
-                <div class="row g-2 mb-2">
-                    <div class="col-6"><label class="form-label small fw-semibold">Giờ bắt đầu</label><input type="number" name="StartHour" class="form-control" value="10" min="5" max="22" required /></div>
-                    <div class="col-6"><label class="form-label small fw-semibold">Giờ kết thúc</label><input type="number" name="EndHour" class="form-control" value="12" min="6" max="24" required /></div>
-                </div>
-                <div class="mb-2"><label class="form-label small fw-semibold">Đơn giá (đ)</label><input type="number" name="Price" class="form-control" value="200000" step="10000" required /></div>
-                <div class="form-check mb-2">
-                    <input type="checkbox" name="IsPeakHour" value="true" class="form-check-input" />
-                    <label class="form-check-label small">Là khung giờ vàng</label>
-                </div>
-                <div class="mb-2"><label class="form-label small fw-semibold">Ghi chú</label><input name="Note" class="form-control" /></div>
+@if (pitch is null)
+{
+    <div class="card-clean p-4">Chưa có sân bóng. <a asp-action="Pitches">Thêm sân bóng</a></div>
+}
+else
+{
+    <div class="card-clean p-4 mb-4">
+        <h5 class="fw-bold mb-3">@(rule is null ? "Thêm khung giờ" : "Sửa khung giờ") · @pitch.TenSan</h5>
+        <form method="post" asp-action="SavePitchRate" class="row g-3 align-items-end">
+            <input type="hidden" name="sanId" value="@pitch.SanID" />
+            <input type="hidden" name="thu" value="@Model.Weekday" />
+            @if (rule is not null)
+            {
+                <input type="hidden" name="Id" value="@rule.Id" />
+            }
+            <div class="col-md-2">
+                <label for="rate-start" class="form-label">Giờ bắt đầu</label>
+                <input id="rate-start" type="time" name="Start" value="@rule?.Start?.ToString("HH:mm")" step="60" class="form-control" required />
             </div>
-            <div class="modal-footer"><button type="submit" class="btn btn-gp">Thêm mới</button></div>
+            <div class="col-md-2">
+                <label for="rate-end" class="form-label">Giờ kết thúc</label>
+                <input id="rate-end" type="time" name="End" value="@rule?.End?.ToString("HH:mm")" step="60" class="form-control" required />
+            </div>
+            <div class="col-md-2">
+                <label for="rate-weekday" class="form-label">Áp dụng vào</label>
+                <select id="rate-weekday" name="Weekday" class="form-select">
+                    <option value="">Mọi ngày</option>
+                    @for (byte day = 2; day <= 8; day++)
+                    {
+                        <option value="@day" selected="@((rule is null ? Model.Weekday : rule.Weekday) == day)">@SqlLabelExtensions.ThuTrongTuanLabel(day)</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label for="rate-from" class="form-label">Hiệu lực từ</label>
+                <input id="rate-from" type="date" name="EffectiveFrom" value="@((rule?.EffectiveFrom ?? DateOnly.FromDateTime(DateTime.Today)).ToString("yyyy-MM-dd"))" class="form-control" required />
+            </div>
+            <div class="col-md-2">
+                <label for="rate-through" class="form-label">Đến hết ngày</label>
+                <input id="rate-through" type="date" name="EffectiveThrough" value="@rule?.EffectiveThrough?.ToString("yyyy-MM-dd")" class="form-control" />
+            </div>
+            <div class="col-md-2">
+                <label for="rate-price" class="form-label">Đơn giá (đ/giờ)</label>
+                <input id="rate-price" type="number" name="HourlyPrice" value="@rule?.HourlyPrice?.ToString(CultureInfo.InvariantCulture)" min="0" max="999999999999" step="0.01" class="form-control" required />
+            </div>
+            <div class="col-12">
+                <button type="submit" class="btn btn-gp">Lưu khung giờ</button>
+                @if (rule is not null)
+                {
+                    <a asp-action="TimeSlotPrices" asp-route-sanId="@pitch.SanID" asp-route-thu="@Model.Weekday" class="btn btn-outline-secondary">Hủy sửa</a>
+                }
+            </div>
         </form>
     </div>
-</div>
+
+    <div class="card-clean p-4 mb-4">
+        <h5 class="fw-bold mb-2">Giá riêng của @pitch.TenSan</h5>
+        @if (Model.Rules.Count == 0)
+        {
+            <p class="text-muted mb-0">Chưa có giá riêng cho lựa chọn này.</p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead class="table-light">
+                        <tr><th>Khung giờ</th><th>Áp dụng vào</th><th>Thời gian hiệu lực</th><th>Đơn giá / giờ</th><th class="text-end">Thao tác</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var rate in Model.Rules)
+                        {
+                            <tr>
+                                <td><code>@rate.TimeRange</code></td>
+                                <td>@rate.WeekdayLabel</td>
+                                <td>@rate.EffectivePeriod</td>
+                                <td class="fw-bold text-success">@rate.HourlyPrice?.ToString("N2") đ</td>
+                                <td class="text-end">
+                                    <a asp-action="TimeSlotPrices" asp-route-sanId="@pitch.SanID" asp-route-thu="@Model.Weekday" asp-route-edit="@rate.Id" class="btn btn-sm btn-outline-primary">Sửa</a>
+                                    <form asp-action="DeletePitchRate" method="post" class="d-inline" onsubmit="return confirm('Xóa giá riêng của khung giờ này?');">
+                                        <input type="hidden" name="sanId" value="@pitch.SanID" />
+                                        <input type="hidden" name="thu" value="@Model.Weekday" />
+                                        <input type="hidden" name="ruleId" value="@rate.Id" />
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Xóa</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+
+    @if (Model.DefaultRates.Count > 0)
+    {
+        <details class="card-clean p-4">
+            <summary class="fw-semibold">Giá mặc định cho những giờ chưa có giá riêng</summary>
+            <div class="table-responsive mt-3">
+                <table class="table table-sm align-middle mb-0">
+                    <thead class="table-light"><tr><th>Khung giờ</th><th>Thứ</th><th>Từ ngày</th><th>Đến hết ngày</th><th>Đơn giá / giờ</th></tr></thead>
+                    <tbody>
+                        @foreach (var (defaultPrice, slot) in Model.DefaultRates)
+                        {
+                            <tr>
+                                <td>@slot.TimeRange</td>
+                                <td>@SqlLabelExtensions.ThuTrongTuanLabel(defaultPrice.ThuTrongTuan)</td>
+                                <td>@defaultPrice.TuNgay.ToString("dd/MM/yyyy")</td>
+                                <td>@(defaultPrice.DenNgay?.ToString("dd/MM/yyyy") ?? "Không giới hạn")</td>
+                                <td>@defaultPrice.DonGiaGio.ToString("N2") đ</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </details>
+    }
+}

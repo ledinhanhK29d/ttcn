@@ -1,0 +1,63 @@
+@model List<ThuChi>
+@{
+    ViewData["Title"] = "Quản lý Phiếu Thu / Chi ngoài đặt sân (ThuChi)";
+    var users = ViewBag.Users as Dictionary<int, string> ?? new();
+    decimal tongThu = Model.Where(t => t.LoaiPhieu == LoaiPhieuThuChi.Thu).Sum(t => t.SoTien);
+    decimal tongChi = Model.Where(t => t.LoaiPhieu == LoaiPhieuThuChi.Chi).Sum(t => t.SoTien);
+}
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4"><div class="stat-card"><div class="stat-label">Tổng Thu khác</div><div class="stat-value text-success">@tongThu.ToString("N0") đ</div></div></div>
+    <div class="col-md-4"><div class="stat-card"><div class="stat-label">Tổng Chi khác</div><div class="stat-value text-danger">@tongChi.ToString("N0") đ</div></div></div>
+    <div class="col-md-4"><div class="stat-card"><div class="stat-label">Chênh lệch Thu - Chi</div><div class="stat-value">@((tongThu - tongChi).ToString("N0")) đ</div></div></div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-4">
+        <div class="card-clean p-4">
+            <h5 class="fw-bold mb-2">Lập phiếu Thu / Chi mới</h5>
+            <p class="small text-muted mb-3">Chỉ ghi các khoản thu/chi khác (điện, nước, nhập hàng, quảng cáo...), không lặp lại giao dịch đặt sân.</p>
+            <form asp-action="CreateThuChi" method="post">
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold">Loại phiếu</label>
+                    <select name="loaiPhieu" class="form-select">
+                        <option value="@LoaiPhieuThuChi.Chi">Phiếu Chi (Chi)</option>
+                        <option value="@LoaiPhieuThuChi.Thu">Phiếu Thu (Thu)</option>
+                    </select>
+                </div>
+                <div class="mb-2"><label class="form-label small fw-semibold">Nội dung</label><input name="noiDung" class="form-control" placeholder="VD: Tiền điện, bảo dưỡng..." required /></div>
+                <div class="mb-2"><label class="form-label small fw-semibold">Số tiền (VNĐ)</label><input type="number" name="soTien" class="form-control" min="1000" required /></div>
+                <div class="mb-3"><label class="form-label small fw-semibold">Ngày lập</label><input type="datetime-local" name="ngayLap" class="form-control" value="2026-12-04T09:00" required /></div>
+                <button type="submit" class="btn btn-gp w-100 fw-semibold">Lưu phiếu</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-8">
+        <div class="card-clean p-4">
+            <h5 class="fw-bold mb-3">Sổ Thu / Chi (ThuChi)</h5>
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead class="table-light">
+                        <tr><th>#</th><th>Ngày lập</th><th>Loại</th><th>Nội dung</th><th>Người lập</th><th class="text-end">Số tiền</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var tc in Model)
+                        {
+                            <tr>
+                                <td>#@tc.ThuChiID</td>
+                                <td class="small">@tc.NgayLap.ToString("dd/MM/yyyy HH:mm")</td>
+                                <td><span class="badge @(tc.LoaiPhieu == LoaiPhieuThuChi.Thu ? "badge-soft-success" : "badge-soft-danger")">@tc.LoaiPhieu</span></td>
+                                <td>@tc.NoiDung</td>
+                                <td class="small">@users.GetValueOrDefault(tc.NguoiLapID, "Quản lý")</td>
+                                <td class="text-end fw-bold @(tc.LoaiPhieu == LoaiPhieuThuChi.Thu ? "text-success" : "text-danger")">
+                                    @(tc.LoaiPhieu == LoaiPhieuThuChi.Thu ? "+" : "-")@tc.SoTien.ToString("N0") đ
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

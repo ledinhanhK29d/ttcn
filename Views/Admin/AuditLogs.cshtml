@@ -1,0 +1,39 @@
+@model List<NhatKy>
+@{
+    ViewData["Title"] = "Nhật ký hệ thống (NhatKy)";
+    var users = ViewBag.Users as Dictionary<int, string> ?? new();
+}
+
+<div class="card-clean p-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+            <h5 class="fw-bold mb-0">Nhật ký thao tác hệ thống (dbo.NhatKy)</h5>
+            <div class="small text-muted">Ghi nhận tự động các thao tác quan trọng từ các tác nhân</div>
+        </div>
+        <form method="get" asp-action="AuditLogs" class="d-flex gap-2">
+            <input type="text" name="keyword" value="@ViewBag.Keyword" class="form-control form-control-sm" placeholder="Tìm hành động, đối tượng..." />
+            <button type="submit" class="btn btn-sm btn-gp">Tìm</button>
+        </form>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-sm align-middle table-hover mb-0">
+            <thead class="table-light">
+                <tr><th>ID</th><th>Thời gian</th><th>Người thực hiện</th><th>Hành động</th><th>Đối tượng</th><th>Chi tiết</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var log in Model)
+                {
+                    <tr>
+                        <td>#@log.NhatKyID</td>
+                        <td class="small">@log.ThoiGian.ToString("dd/MM/yyyy HH:mm:ss")</td>
+                        <td class="fw-semibold">@(log.NguoiDungID.HasValue ? users.GetValueOrDefault(log.NguoiDungID.Value, $"User #{log.NguoiDungID}") : "Hệ thống")</td>
+                        <td><span class="badge badge-soft-info">@log.HanhDong</span></td>
+                        <td><code>@log.DoiTuong</code></td>
+                        <td class="small text-muted">@log.ChiTiet</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

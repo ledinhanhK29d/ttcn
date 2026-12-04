@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("SanBongMVC")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+58e4ee4bc804f68ca89b48fbc6f93a6459134bd6")]
 [assembly: System.Reflection.AssemblyProductAttribute("SanBongMVC")]
 [assembly: System.Reflection.AssemblyTitleAttribute("SanBongMVC")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

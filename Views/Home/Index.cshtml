@@ -1,19 +1,24 @@
-﻿@model PitchListViewModel
+@model SanListViewModel
 @inject UserContextService UserContext
 @{
     ViewData["Title"] = "Danh sách & Tìm kiếm sân bóng";
+    string GetBannerColor(int loaiId) => loaiId switch
+    {
+        1 => "#059669",
+        2 => "#0284c7",
+        _ => "#7c3aed"
+    };
 }
 
-<!-- Hero & Search Filter -->
 <div class="card-clean p-4 mb-4" style="background: linear-gradient(120deg, #0f172a 0%, #064e3b 100%); color: white; border: none;">
     <div class="row align-items-center g-3">
         <div class="col-lg-7">
-            <span class="badge bg-success mb-2">Hệ thống sân chuẩn FIFA Quality</span>
-            <h3 class="fw-bold mb-1">Tìm & Đặt sân bóng nhanh chóng</h3>
-            <p class="mb-0 opacity-75">Xem thông tin chi tiết, kiểm tra lịch sân trống theo thời gian thực và đặt sân chỉ trong 30 giây.</p>
+            <span class="badge bg-success mb-2">@Model.TenWebsite • Mở cửa @Model.GioMoCua - @Model.GioDongCua</span>
+            <h3 class="fw-bold mb-1">Tra cứu & Đặt sân bóng đá</h3>
+            <p class="mb-0 opacity-75">Xem thông tin sân, bảng giá theo khung giờ & thứ trong tuần, kiểm tra lịch trống theo thời gian thực.</p>
         </div>
         <div class="col-lg-5 text-lg-end">
-            <a asp-action="PricingAndSchedule" class="btn btn-light fw-semibold me-2">📅 Xem bảng giá & lịch trống</a>
+            <a asp-action="PricingAndSchedule" class="btn btn-light fw-semibold me-2">📅 Bảng giá & Lịch trống</a>
             @if (UserContext.CurrentRole == UserRole.Customer)
             {
                 <a asp-controller="Customer" asp-action="BookPitch" class="btn btn-warning fw-semibold">⚡ Đặt sân ngay</a>
@@ -23,32 +28,32 @@
 
     <form method="get" asp-action="Index" class="row g-2 mt-3 bg-white text-dark p-3 rounded-3 shadow-sm">
         <div class="col-md-4">
-            <label class="form-label small fw-semibold text-muted mb-1">Từ khóa (tên sân, mã, tiện ích)</label>
-            <input type="text" name="keyword" value="@Model.Keyword" class="form-control" placeholder="VD: Sân 7, Thảo Điền, LED..." />
+            <label class="form-label small fw-semibold text-muted mb-1">Từ khóa (tên sân, địa chỉ, mô tả)</label>
+            <input type="text" name="keyword" value="@Model.Keyword" class="form-control" placeholder="VD: Sân A1, Nghệ An, có đèn..." />
         </div>
         <div class="col-md-3">
-            <label class="form-label small fw-semibold text-muted mb-1">Loại sân</label>
-            <select name="pitchTypeId" class="form-select">
+            <label class="form-label small fw-semibold text-muted mb-1">Loại sân (LoaiSan)</label>
+            <select name="loaiSanId" class="form-select">
                 <option value="">-- Tất cả loại sân --</option>
-                @foreach (var t in Model.PitchTypes)
+                @foreach (var t in Model.LoaiSans)
                 {
-                    <option value="@t.Id" selected="@(Model.PitchTypeId == t.Id)">@t.Name (@t.PlayerCount người)</option>
+                    <option value="@t.LoaiSanID" selected="@(Model.LoaiSanID == t.LoaiSanID)">@t.TenLoai (@t.SoNguoi người/đội)</option>
                 }
             </select>
         </div>
         <div class="col-md-2">
             <label class="form-label small fw-semibold text-muted mb-1">Trạng thái</label>
-            <select name="status" class="form-select">
+            <select name="trangThai" class="form-select">
                 <option value="">-- Tất cả --</option>
-                @foreach (PitchStatus s in Enum.GetValues<PitchStatus>())
+                @foreach (var s in TrangThaiSan.All)
                 {
-                    <option value="@s" selected="@(Model.Status == s)">@s.ToVietnamese()</option>
+                    <option value="@s" selected="@(Model.TrangThai == s)">@SqlLabelExtensions.SanStatusLabel(s)</option>
                 }
             </select>
         </div>
         <div class="col-md-2">
-            <label class="form-label small fw-semibold text-muted mb-1">Giá tối đa / giờ</label>
-            <input type="number" name="maxPrice" value="@Model.MaxPrice" step="50000" class="form-control" placeholder="VD: 500000" />
+            <label class="form-label small fw-semibold text-muted mb-1">Giá từ (tối đa/giờ)</label>
+            <input type="number" name="maxPrice" value="@Model.MaxPrice" step="50000" class="form-control" placeholder="VD: 300000" />
         </div>
         <div class="col-md-1 d-flex align-items-end">
             <button type="submit" class="btn btn-gp w-100 fw-semibold">Tìm</button>
@@ -56,63 +61,51 @@
     </form>
 </div>
 
-<!-- Pitch Grid -->
 <div class="d-flex justify-content-between align-items-center mb-3">
-    <h5 class="fw-bold mb-0">Danh sách sân bóng (@Model.Pitches.Count sân)</h5>
-    @if (!string.IsNullOrEmpty(Model.Keyword) || Model.PitchTypeId.HasValue || Model.Status.HasValue || Model.MaxPrice.HasValue)
+    <h5 class="fw-bold mb-0">Danh sách sân bóng (@Model.Sans.Count sân)</h5>
+    @if (!string.IsNullOrEmpty(Model.Keyword) || Model.LoaiSanID.HasValue || !string.IsNullOrEmpty(Model.TrangThai) || Model.MaxPrice.HasValue)
     {
         <a asp-action="Index" class="btn btn-sm btn-outline-secondary">Xóa bộ lọc</a>
     }
 </div>
 
-@if (!Model.Pitches.Any())
-{
-    <div class="card-clean p-5 text-center text-muted">
-        Không tìm thấy sân bóng phù hợp với điều kiện lọc.
-    </div>
-}
-else
-{
-    <div class="row g-4">
-        @foreach (var item in Model.Pitches)
-        {
-            var p = item.Pitch;
-            <div class="col-md-6 col-xl-4">
-                <div class="card-clean h-100 d-flex flex-column">
-                    <div class="pitch-banner" style="background: linear-gradient(135deg, @p.AccentColor, #0f172a);">
-                        <div class="w-100 d-flex justify-content-between align-items-end position-relative" style="z-index: 2;">
-                            <div>
-                                <span class="badge bg-dark bg-opacity-50 mb-1">@p.Code • @p.Zone</span>
-                                <h5 class="fw-bold mb-0">@p.Name</h5>
-                            </div>
-                            <span class="badge @p.Status.ToBadgeClass()">@p.Status.ToVietnamese()</span>
+<div class="row g-4">
+    @foreach (var item in Model.Sans)
+    {
+        var s = item.San;
+        <div class="col-md-6 col-xl-4">
+            <div class="card-clean h-100 d-flex flex-column">
+                <div class="pitch-banner" style="background: linear-gradient(135deg, @GetBannerColor(s.LoaiSanID), #0f172a);">
+                    <div class="w-100 d-flex justify-content-between align-items-end position-relative" style="z-index: 2;">
+                        <div>
+                            <span class="badge bg-dark bg-opacity-50 mb-1">SanID #@s.SanID • @item.TenLoai</span>
+                            <h5 class="fw-bold mb-0">@s.TenSan</h5>
                         </div>
+                        <span class="badge @SqlLabelExtensions.SanStatusBadge(s.TrangThai)">@SqlLabelExtensions.SanStatusLabel(s.TrangThai)</span>
                     </div>
-                    <div class="p-3 flex-grow-1 d-flex flex-column">
-                        <div class="d-flex justify-content-between align-items-center mb-2">
-                            <span class="badge badge-soft-info">@item.PitchTypeName</span>
-                            <span class="small fw-semibold text-warning">★ @item.AverageRating <span class="text-muted">(@item.ReviewCount đánh giá)</span></span>
-                        </div>
-                        <p class="text-muted small mb-2">@p.Description</p>
-                        <div class="small mb-2"><strong>Mặt sân:</strong> @p.SurfaceType</div>
-                        <div class="small text-muted mb-3"><strong>Tiện ích:</strong> @p.Amenities</div>
+                </div>
+                <div class="p-3 flex-grow-1 d-flex flex-column">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="small text-muted">📍 @s.DiaChi</span>
+                        <span class="small fw-semibold text-warning">★ @item.DiemTrungBinh <span class="text-muted">(@item.SoDanhGia)</span></span>
+                    </div>
+                    <p class="text-muted small mb-3">@(s.MoTa ?? "Sân tiêu chuẩn")</p>
 
-                        <div class="mt-auto pt-3 border-top d-flex justify-content-between align-items-center">
-                            <div>
-                                <div class="small text-muted">Giá theo khung giờ</div>
-                                <div class="fw-bold text-success">@item.MinSlotPrice.ToString("N0") - @item.MaxSlotPrice.ToString("N0") đ</div>
-                            </div>
-                            <div class="d-flex gap-2">
-                                <a asp-action="PitchDetails" asp-route-id="@p.Id" class="btn btn-sm btn-outline-primary">Chi tiết</a>
-                                @if (UserContext.CurrentRole == UserRole.Customer && p.Status != PitchStatus.Maintenance)
-                                {
-                                    <a asp-controller="Customer" asp-action="BookPitch" asp-route-pitchId="@p.Id" class="btn btn-sm btn-gp">Đặt sân</a>
-                                }
-                            </div>
+                    <div class="mt-auto pt-3 border-top d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="small text-muted">Đơn giá giờ</div>
+                            <div class="fw-bold text-success">@item.GiaThapNhat.ToString("N0") - @item.GiaCaoNhat.ToString("N0") đ</div>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <a asp-action="PitchDetails" asp-route-id="@s.SanID" class="btn btn-sm btn-outline-primary">Chi tiết</a>
+                            @if (UserContext.CurrentRole == UserRole.Customer && s.TrangThai == TrangThaiSan.HoatDong)
+                            {
+                                <a asp-controller="Customer" asp-action="BookPitch" asp-route-sanId="@s.SanID" class="btn btn-sm btn-gp">Đặt sân</a>
+                            }
                         </div>
                     </div>
                 </div>
             </div>
-        }
-    </div>
-}
+        </div>
+    }
+</div>

@@ -1,82 +1,89 @@
-@model Invoice
+@model HoaDon
 @{
-    ViewData["Title"] = $"Hóa đơn {Model.InvoiceCode}";
-    var booking = ViewBag.Booking as Booking;
-    var cfg = ViewBag.Config as SystemConfig;
+    ViewData["Title"] = $"Hóa đơn #{Model.HoaDonID}";
+    var sum = ViewBag.Summary as BookingSummaryItem;
 }
 
 <div class="mb-3 no-print d-flex gap-2">
-    <a asp-action="Invoices" class="btn btn-sm btn-outline-secondary">← Quay lại danh sách hóa đơn</a>
+    <a asp-action="Invoices" class="btn btn-sm btn-outline-secondary">← Quay lại danh sách</a>
     <button type="button" class="btn btn-sm btn-gp" onclick="window.print()">🖨️ In hóa đơn</button>
 </div>
 
-<div class="card-clean p-4 mx-auto" style="max-width: 720px;">
+<div class="card-clean p-4 mx-auto" style="max-width: 760px;">
     <div class="d-flex justify-content-between border-bottom pb-3 mb-3">
         <div>
-            <h4 class="fw-bold text-success mb-1">@cfg?.SystemName</h4>
-            <div class="small text-muted">@cfg?.Address • Hotline: @cfg?.Hotline</div>
+            <h4 class="fw-bold text-success mb-1">@ViewBag.TenWebsite</h4>
+            <div class="small text-muted">Cơ sở Demo, Nghệ An • Database: QuanLySanBong</div>
         </div>
         <div class="text-end">
-            <div class="fw-bold fs-5">HÓA ĐƠN THANH TOÁN</div>
-            <div class="small">Số: <strong>@Model.InvoiceCode</strong></div>
-            <div class="small text-muted">Ngày lập: @Model.IssuedAt.ToString("dd/MM/yyyy HH:mm")</div>
+            <div class="fw-bold fs-5">HÓA ĐƠN #@Model.HoaDonID</div>
+            <div class="small">Đơn đặt sân: <strong>#@Model.DatSanID</strong></div>
+            <div class="small text-muted">Ngày lập: @Model.NgayLap.ToString("dd/MM/yyyy HH:mm")</div>
         </div>
     </div>
 
     <div class="row g-2 mb-3 small">
-        <div class="col-6">Khách hàng: <strong>@Model.CustomerName</strong></div>
-        <div class="col-6">Mã đơn đặt: <strong>@Model.BookingCode</strong></div>
-        <div class="col-6">Sân sử dụng: <strong>@Model.PitchName</strong></div>
-        <div class="col-6">Nhân viên thu ngân: <strong>@Model.IssuedByStaff</strong></div>
-        <div class="col-6">Phương thức: <strong>@Model.PaymentMethod</strong></div>
-        <div class="col-6">Trạng thái: <span class="badge badge-soft-success">Đã thanh toán đủ</span></div>
+        <div class="col-6">Khách hàng: <strong>@sum?.TenKhachHang</strong></div>
+        <div class="col-6">Nhân viên lập: <strong>@ViewBag.NhanVien</strong></div>
+        <div class="col-6">Trạng thái: <span class="badge @SqlLabelExtensions.HoaDonStatusBadge(Model.TrangThai)">@SqlLabelExtensions.HoaDonStatusLabel(Model.TrangThai)</span></div>
+        <div class="col-6">Đã thu ròng: <strong class="text-success">@sum?.DaThuRong.ToString("N0") đ</strong></div>
     </div>
 
     <table class="table table-bordered align-middle mb-3">
         <thead class="table-light">
             <tr>
                 <th>Hạng mục</th>
-                <th class="text-center">SL</th>
+                <th class="text-center">SL / Thời lượng</th>
                 <th class="text-end">Đơn giá</th>
                 <th class="text-end">Thành tiền</th>
             </tr>
         </thead>
         <tbody>
-            <tr>
-                <td>Tiền thuê sân (@Model.PitchName)</td>
-                <td class="text-center">1</td>
-                <td class="text-end">@Model.PitchAmount.ToString("N0") đ</td>
-                <td class="text-end">@Model.PitchAmount.ToString("N0") đ</td>
-            </tr>
-            @if (booking != null)
+            @if (sum != null)
             {
-                @foreach (var s in booking.Services)
+                foreach (var (ct, san, _) in sum.ChiTiets)
                 {
                     <tr>
-                        <td>@s.ServiceName</td>
-                        <td class="text-center">@s.Quantity @s.Unit</td>
-                        <td class="text-end">@s.UnitPrice.ToString("N0") đ</td>
-                        <td class="text-end">@s.LineTotal.ToString("N0") đ</td>
+                        <td>Tiền sân: @san.TenSan (@ct.BatDau.ToString("dd/MM HH:mm") - @ct.KetThuc.ToString("HH:mm"))</td>
+                        <td class="text-center">@((int)(ct.KetThuc - ct.BatDau).TotalMinutes) phút</td>
+                        <td class="text-end">@ct.DonGiaGio.ToString("N0") đ/giờ</td>
+                        <td class="text-end">@ct.ThanhTien.ToString("N0") đ</td>
+                    </tr>
+                }
+                foreach (var (ctdv, dv) in sum.DichVus.Where(d => d.ChiTiet.TrangThai != TrangThaiChiTietDichVu.DaHuy))
+                {
+                    <tr>
+                        <td>@dv.TenDichVu</td>
+                        <td class="text-center">@ctdv.SoLuong @dv.DonViTinh</td>
+                        <td class="text-end">@ctdv.DonGia.ToString("N0") đ</td>
+                        <td class="text-end">@ctdv.ThanhTien.ToString("N0") đ</td>
                     </tr>
                 }
             }
-            @if (Model.DiscountAmount > 0)
+            @if (Model.TienGiam > 0)
             {
                 <tr>
-                    <td colspan="3" class="text-end text-success">Khuyến mãi / Giảm giá</td>
-                    <td class="text-end text-success">-@Model.DiscountAmount.ToString("N0") đ</td>
+                    <td colspan="3" class="text-end text-success">Tiền giảm khuyến mãi</td>
+                    <td class="text-end text-success">-@Model.TienGiam.ToString("N0") đ</td>
                 </tr>
             }
         </tbody>
         <tfoot>
             <tr class="table-light">
-                <th colspan="3" class="text-end fs-5">TỔNG THANH TOÁN</th>
-                <th class="text-end fs-5 text-success">@Model.TotalAmount.ToString("N0") đ</th>
+                <th colspan="3" class="text-end fs-5">TỔNG HÓA ĐƠN</th>
+                <th class="text-end fs-5 text-success">@Model.TongTien.ToString("N0") đ</th>
             </tr>
         </tfoot>
     </table>
 
-    <div class="text-center small text-muted mt-3">
-        Cảm ơn quý khách đã sử dụng dịch vụ tại @cfg?.SystemName!
-    </div>
+    @if (sum != null && sum.ThanhToans.Any())
+    {
+        <h6 class="fw-bold small mt-3">Lịch sử giao dịch (ThanhToan)</h6>
+        <ul class="list-unstyled small text-muted mb-0">
+            @foreach (var tt in sum.ThanhToans)
+            {
+                <li>• @tt.ThoiGian.ToString("dd/MM/yyyy HH:mm") — @SqlLabelExtensions.LoaiGiaoDichLabel(tt.LoaiGiaoDich) (@SqlLabelExtensions.PhuongThucLabel(tt.PhuongThuc)): <strong>@tt.SoTien.ToString("N0") đ</strong> [@tt.MaGiaoDich]</li>
+            }
+        </ul>
+    }
 </div>

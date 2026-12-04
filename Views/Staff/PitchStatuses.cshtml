@@ -1,32 +1,32 @@
-@model List<Pitch>
+@model List<SanBong>
 @{
     ViewData["Title"] = "Cập nhật trạng thái sân";
-    var types = ViewBag.PitchTypes as List<PitchType> ?? new();
+    var loais = ViewBag.LoaiSans as List<LoaiSan> ?? new();
 }
 
 <div class="row g-3">
-    @foreach (var p in Model)
+    @foreach (var s in Model)
     {
-        var t = types.FirstOrDefault(x => x.Id == p.PitchTypeId);
+        var l = loais.FirstOrDefault(x => x.LoaiSanID == s.LoaiSanID);
         <div class="col-md-6 col-xl-4">
             <div class="card-clean p-4 h-100 d-flex flex-column justify-content-between">
                 <div>
                     <div class="d-flex justify-content-between align-items-start mb-2">
                         <div>
-                            <span class="badge bg-light text-dark border">@p.Code • @t?.Name</span>
-                            <h5 class="fw-bold mt-1 mb-0">@p.Name</h5>
+                            <span class="badge bg-light text-dark border">#@s.SanID • @l?.TenLoai</span>
+                            <h5 class="fw-bold mt-1 mb-0">@s.TenSan</h5>
                         </div>
-                        <span class="badge @p.Status.ToBadgeClass()">@p.Status.ToVietnamese()</span>
+                        <span class="badge @SqlLabelExtensions.SanStatusBadge(s.TrangThai)">@SqlLabelExtensions.SanStatusLabel(s.TrangThai)</span>
                     </div>
-                    <p class="small text-muted mb-3">Khu vực: @p.Zone • Mặt sân: @p.SurfaceType</p>
+                    <p class="small text-muted mb-3">📍 @s.DiaChi • @s.MoTa</p>
                 </div>
 
                 <form asp-action="UpdatePitchStatus" method="post" class="d-flex gap-2 border-top pt-3">
-                    <input type="hidden" name="pitchId" value="@p.Id" />
-                    <select name="status" class="form-select form-select-sm">
-                        @foreach (PitchStatus s in Enum.GetValues<PitchStatus>())
+                    <input type="hidden" name="sanId" value="@s.SanID" />
+                    <select name="trangThai" class="form-select form-select-sm">
+                        @foreach (var st in TrangThaiSan.All)
                         {
-                            <option value="@s" selected="@(p.Status == s)">@s.ToVietnamese()</option>
+                            <option value="@st" selected="@(s.TrangThai == st)">@SqlLabelExtensions.SanStatusLabel(st)</option>
                         }
                     </select>
                     <button type="submit" class="btn btn-sm btn-gp text-nowrap">Cập nhật</button>

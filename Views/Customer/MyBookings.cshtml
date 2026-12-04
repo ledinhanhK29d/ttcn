@@ -1,105 +1,96 @@
 @model CustomerBookingsViewModel
 @{
-    ViewData["Title"] = "Lịch sử & Quản lý đơn đặt sân";
+    ViewData["Title"] = "Đơn đặt sân & Đánh giá";
 }
 
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
     <ul class="nav nav-pills bg-white p-1 rounded-3 border">
-        <li class="nav-item">
-            <a class="nav-link @(Model.ActiveTab == "all" ? "active bg-success" : "text-dark")" asp-action="MyBookings" asp-route-tab="all">Tất cả</a>
-        </li>
-        <li class="nav-item">
-            <a class="nav-link @(Model.ActiveTab == "upcoming" ? "active bg-success" : "text-dark")" asp-action="MyBookings" asp-route-tab="upcoming">Sắp tới / Đang đá</a>
-        </li>
-        <li class="nav-item">
-            <a class="nav-link @(Model.ActiveTab == "history" ? "active bg-success" : "text-dark")" asp-action="MyBookings" asp-route-tab="history">Lịch sử hoàn thành</a>
-        </li>
-        <li class="nav-item">
-            <a class="nav-link @(Model.ActiveTab == "cancelled" ? "active bg-success" : "text-dark")" asp-action="MyBookings" asp-route-tab="cancelled">Đã hủy</a>
-        </li>
+        <li class="nav-item"><a class="nav-link @(Model.ActiveTab == "all" ? "active bg-success" : "text-dark")" asp-action="MyBookings" asp-route-tab="all">Tất cả</a></li>
+        <li class="nav-item"><a class="nav-link @(Model.ActiveTab == "upcoming" ? "active bg-success" : "text-dark")" asp-action="MyBookings" asp-route-tab="upcoming">Sắp tới / Đang đá</a></li>
+        <li class="nav-item"><a class="nav-link @(Model.ActiveTab == "history" ? "active bg-success" : "text-dark")" asp-action="MyBookings" asp-route-tab="history">Hoàn thành</a></li>
+        <li class="nav-item"><a class="nav-link @(Model.ActiveTab == "cancelled" ? "active bg-success" : "text-dark")" asp-action="MyBookings" asp-route-tab="cancelled">Đã hủy / Từ chối</a></li>
     </ul>
     <a asp-action="BookPitch" class="btn btn-gp fw-semibold">+ Đặt sân mới</a>
 </div>
 
 @if (!Model.Items.Any())
 {
-    <div class="card-clean p-5 text-center text-muted">
-        Bạn chưa có đơn đặt sân nào trong mục này.
-    </div>
+    <div class="card-clean p-5 text-center text-muted">Không có đơn đặt sân nào trong mục này.</div>
 }
 else
 {
     <div class="row g-3">
         @foreach (var item in Model.Items)
         {
-            var b = item.Booking;
-            var canModify = b.Status is BookingStatus.Pending or BookingStatus.Confirmed;
+            var ds = item.DatSan;
+            var firstCt = item.ChiTiets.FirstOrDefault().ChiTiet;
+            var canModify = ds.TrangThai is TrangThaiDatSan.ChoXacNhan or TrangThaiDatSan.DaXacNhan;
+
             <div class="col-12">
                 <div class="card-clean p-3">
-                    <div class="row align-items-center g-3">
+                    <div class="row g-3 align-items-center">
                         <div class="col-lg-4">
                             <div class="d-flex align-items-center gap-2 mb-1">
-                                <span class="fw-bold text-primary">@b.BookingCode</span>
-                                <span class="badge @b.Status.ToBadgeClass()">@b.Status.ToVietnamese()</span>
-                                <span class="badge @b.PaymentStatus.ToBadgeClass()">@b.PaymentStatus.ToVietnamese()</span>
+                                <span class="fw-bold text-primary">Đơn #@ds.DatSanID</span>
+                                <span class="badge @SqlLabelExtensions.DatSanStatusBadge(ds.TrangThai)">@SqlLabelExtensions.DatSanStatusLabel(ds.TrangThai)</span>
+                                @if (ds.DinhKyID.HasValue)
+                                {
+                                    <span class="badge badge-soft-info">Định kỳ #@ds.DinhKyID</span>
+                                }
                             </div>
-                            <div class="fw-bold fs-6">@item.PitchName <span class="text-muted small">(@item.PitchTypeName)</span></div>
-                            <div class="small text-muted">📅 @b.BookingDate.ToString("dd/MM/yyyy") • ⏰ @item.TimeRange</div>
-                            @if (!string.IsNullOrWhiteSpace(b.Notes))
+                            @foreach (var (ct, san, dg) in item.ChiTiets)
                             {
-                                <div class="small text-muted mt-1">Ghi chú: @b.Notes</div>
+                                <div class="small">
+                                    <strong>@san.TenSan</strong> • @ct.BatDau.ToString("dd/MM/yyyy HH:mm") - @ct.KetThuc.ToString("HH:mm")
+                                    <span class="text-muted">(@ct.ThanhTien.ToString("N0") đ)</span>
+                                </div>
+                            }
+                            @if (!string.IsNullOrWhiteSpace(ds.GhiChu))
+                            {
+                                <div class="small text-muted mt-1">Ghi chú: @ds.GhiChu</div>
                             }
                         </div>
 
                         <div class="col-lg-4">
-                            <div class="small">Tiền sân: <strong>@b.PitchPrice.ToString("N0") đ</strong></div>
-                            <div class="small">Dịch vụ (@b.Services.Count): <strong>@b.ServicesTotal.ToString("N0") đ</strong></div>
-                            @if (b.DiscountAmount > 0)
+                            <div class="small">Tiền sân: <strong>@item.TongTienSan.ToString("N0") đ</strong> • Dịch vụ: <strong>@item.TongTienDichVu.ToString("N0") đ</strong></div>
+                            @if (ds.TienGiam > 0)
                             {
-                                <div class="small text-success">Giảm giá (@b.PromoCode): -@b.DiscountAmount.ToString("N0") đ</div>
+                                <div class="small text-success">Giảm giá (@item.MaKhuyenMai): -@ds.TienGiam.ToString("N0") đ</div>
                             }
                             <div class="small mt-1">
-                                Tổng: <strong class="text-dark">@b.TotalAmount.ToString("N0") đ</strong>
-                                | Đã trả: <strong class="text-success">@b.PaidAmount.ToString("N0") đ</strong>
-                                | Còn: <strong class="text-danger">@b.RemainingAmount.ToString("N0") đ</strong>
+                                Tổng: <strong>@item.TongCong.ToString("N0") đ</strong> |
+                                Đã thu ròng: <strong class="text-success">@item.DaThuRong.ToString("N0") đ</strong> |
+                                Còn: <strong class="text-danger">@item.ConPhaiThu.ToString("N0") đ</strong>
                             </div>
-                            @if (b.Services.Any())
+                            @if (item.DichVus.Any())
                             {
                                 <div class="small text-muted mt-1">
-                                    Dịch vụ: @string.Join(", ", b.Services.Select(s => $"{s.ServiceName} x{s.Quantity}"))
+                                    Dịch vụ: @string.Join(", ", item.DichVus.Select(d => $"{d.DichVu.TenDichVu} x{d.ChiTiet.SoLuong}"))
                                 </div>
                             }
                         </div>
 
                         <div class="col-lg-4 text-lg-end">
                             <div class="d-flex flex-wrap justify-content-lg-end gap-2">
-                                @if (b.Status != BookingStatus.Cancelled && b.RemainingAmount > 0)
+                                @if (ds.TrangThai is not (TrangThaiDatSan.DaHuy or TrangThaiDatSan.TuChoi) && item.ConPhaiThu > 0)
                                 {
-                                    <button type="button" class="btn btn-sm btn-gp" data-bs-toggle="modal" data-bs-target="#payModal-@b.Id">
-                                        💳 Thanh toán / Cọc
-                                    </button>
+                                    <button type="button" class="btn btn-sm btn-gp" data-bs-toggle="modal" data-bs-target="#payModal-@ds.DatSanID">💳 Thanh toán / Cọc</button>
                                 }
-                                @if (b.Status is BookingStatus.Pending or BookingStatus.Confirmed or BookingStatus.CheckedIn)
+                                @if (ds.TrangThai is TrangThaiDatSan.ChoXacNhan or TrangThaiDatSan.DaXacNhan or TrangThaiDatSan.DangSuDung)
                                 {
-                                    <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#serviceModal-@b.Id">
-                                        🥤 Thêm dịch vụ
-                                    </button>
+                                    <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#svcModal-@ds.DatSanID">🥤 Đặt thêm DV</button>
                                 }
-                                @if (canModify)
+                                @if (canModify && firstCt != null)
                                 {
-                                    <button type="button" class="btn btn-sm btn-outline-warning" data-bs-toggle="modal" data-bs-target="#rescheduleModal-@b.Id">
-                                        🗓️ Đổi lịch
-                                    </button>
-                                    <form asp-action="CancelBooking" method="post" class="d-inline" onsubmit="return confirm('Xác nhận hủy đơn @b.BookingCode?');">
-                                        <input type="hidden" name="bookingId" value="@b.Id" />
+                                    <button type="button" class="btn btn-sm btn-outline-warning" data-bs-toggle="modal" data-bs-target="#reschedModal-@ds.DatSanID">🗓️ Đổi giờ</button>
+                                    <form asp-action="CancelBooking" method="post" class="d-inline" onsubmit="return confirm('Xác nhận hủy đơn #@ds.DatSanID?');">
+                                        <input type="hidden" name="datSanId" value="@ds.DatSanID" />
                                         <button type="submit" class="btn btn-sm btn-outline-danger">Hủy đơn</button>
                                     </form>
                                 }
-                                @if (b.Status == BookingStatus.Completed && !item.HasReviewed)
+                                @foreach (var (ct, san, dg) in item.ChiTiets.Where(x => x.ChiTiet.TrangThai == TrangThaiDatSan.HoanThanh && x.DanhGia == null))
                                 {
-                                    <button type="button" class="btn btn-sm btn-warning" data-bs-toggle="modal" data-bs-target="#reviewModal-@b.Id">
-                                        ⭐ Đánh giá sân
-                                    </button>
+                                    <button type="button" class="btn btn-sm btn-warning" data-bs-toggle="modal" data-bs-target="#revModal-@ct.ChiTietDatSanID">⭐ Đánh giá @san.TenSan</button>
                                 }
                             </div>
                         </div>
@@ -107,127 +98,105 @@ else
                 </div>
             </div>
 
-            <!-- Modal Thanh toán / Đặt cọc -->
-            <div class="modal fade" id="payModal-@b.Id" tabindex="-1">
+            <!-- Modal Thanh Toán -->
+            <div class="modal fade" id="payModal-@ds.DatSanID" tabindex="-1">
                 <div class="modal-dialog">
                     <form asp-action="PayDeposit" method="post" class="modal-content">
-                        <div class="modal-header">
-                            <h6 class="modal-title fw-bold">Thanh toán / Đặt cọc (@b.BookingCode)</h6>
-                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                        </div>
+                        <div class="modal-header"><h6 class="modal-title fw-bold">Thanh toán / Cọc đơn #@ds.DatSanID</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
                         <div class="modal-body">
-                            <input type="hidden" name="bookingId" value="@b.Id" />
-                            <p class="small mb-2">Còn phải thanh toán: <strong class="text-danger">@b.RemainingAmount.ToString("N0") đ</strong></p>
-                            <div class="mb-3">
-                                <label class="form-label small fw-semibold">Số tiền thanh toán (đ)</label>
-                                <input type="number" name="amount" class="form-control" value="@Math.Round(b.RemainingAmount * 0.3m, 0)" min="10000" max="@b.RemainingAmount" />
+                            <input type="hidden" name="datSanId" value="@ds.DatSanID" />
+                            <p class="small">Còn phải thanh toán: <strong class="text-danger">@item.ConPhaiThu.ToString("N0") đ</strong></p>
+                            <div class="mb-2">
+                                <label class="form-label small fw-semibold">Số tiền (VNĐ)</label>
+                                <input type="number" name="soTien" class="form-control" value="@Math.Min(item.ConPhaiThu, 100000)" min="1000" max="@item.ConPhaiThu" />
+                            </div>
+                            <div class="mb-2">
+                                <label class="form-label small fw-semibold">Phương thức</label>
+                                <select name="phuongThuc" class="form-select">
+                                    @foreach (var pt in PhuongThucThanhToan.All)
+                                    {
+                                        <option value="@pt">@SqlLabelExtensions.PhuongThucLabel(pt)</option>
+                                    }
+                                </select>
                             </div>
                             <div class="form-check">
-                                <input class="form-check-input" type="checkbox" name="fullPayment" value="true" id="fullPay-@b.Id" />
-                                <label class="form-check-label small" for="fullPay-@b.Id">Thanh toán toàn bộ số tiền còn lại (@b.RemainingAmount.ToString("N0") đ)</label>
+                                <input type="checkbox" name="fullPayment" value="true" class="form-check-input" id="fp-@ds.DatSanID" />
+                                <label class="form-check-label small" for="fp-@ds.DatSanID">Thanh toán đủ (@item.ConPhaiThu.ToString("N0") đ)</label>
                             </div>
                         </div>
-                        <div class="modal-footer">
-                            <button type="submit" class="btn btn-gp">Xác nhận thanh toán</button>
-                        </div>
+                        <div class="modal-footer"><button type="submit" class="btn btn-gp">Xác nhận</button></div>
                     </form>
                 </div>
             </div>
 
-            <!-- Modal Đặt thêm dịch vụ -->
-            <div class="modal fade" id="serviceModal-@b.Id" tabindex="-1">
+            <!-- Modal Thêm Dịch Vụ -->
+            <div class="modal fade" id="svcModal-@ds.DatSanID" tabindex="-1">
                 <div class="modal-dialog">
                     <form asp-action="AddServiceToBooking" method="post" class="modal-content">
-                        <div class="modal-header">
-                            <h6 class="modal-title fw-bold">Đặt thêm dịch vụ (@b.BookingCode)</h6>
-                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                        </div>
+                        <div class="modal-header"><h6 class="modal-title fw-bold">Đặt thêm dịch vụ (Đơn #@ds.DatSanID)</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
                         <div class="modal-body">
-                            <input type="hidden" name="bookingId" value="@b.Id" />
-                            <div class="mb-3">
-                                <label class="form-label small fw-semibold">Chọn dịch vụ</label>
-                                <select name="serviceId" class="form-select">
-                                    @foreach (var svc in Model.Services)
+                            <input type="hidden" name="datSanId" value="@ds.DatSanID" />
+                            <div class="mb-2">
+                                <label class="form-label small fw-semibold">Dịch vụ</label>
+                                <select name="dichVuId" class="form-select">
+                                    @foreach (var dv in Model.DichVus)
                                     {
-                                        <option value="@svc.Id">@svc.Name — @svc.Price.ToString("N0") đ / @svc.Unit</option>
+                                        <option value="@dv.DichVuID">@dv.TenDichVu — @dv.DonGia.ToString("N0") đ / @dv.DonViTinh</option>
                                     }
                                 </select>
                             </div>
-                            <div class="mb-2">
-                                <label class="form-label small fw-semibold">Số lượng</label>
-                                <input type="number" name="quantity" class="form-control" value="1" min="1" max="20" />
-                            </div>
+                            <div class="mb-2"><label class="form-label small fw-semibold">Số lượng</label><input type="number" name="soLuong" class="form-control" value="1" min="1" max="50" /></div>
                         </div>
-                        <div class="modal-footer">
-                            <button type="submit" class="btn btn-gp">Thêm vào đơn</button>
-                        </div>
+                        <div class="modal-footer"><button type="submit" class="btn btn-gp">Thêm dịch vụ</button></div>
                     </form>
                 </div>
             </div>
 
-            <!-- Modal Đổi lịch -->
-            <div class="modal fade" id="rescheduleModal-@b.Id" tabindex="-1">
-                <div class="modal-dialog">
-                    <form asp-action="RescheduleBooking" method="post" class="modal-content">
-                        <div class="modal-header">
-                            <h6 class="modal-title fw-bold">Thay đổi lịch đặt sân (@b.BookingCode)</h6>
-                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                        </div>
-                        <div class="modal-body">
-                            <input type="hidden" name="bookingId" value="@b.Id" />
-                            <div class="mb-3">
-                                <label class="form-label small fw-semibold">Ngày mới</label>
-                                <input type="date" name="newDate" class="form-control" value="@b.BookingDate.ToString("yyyy-MM-dd")" min="@DateTime.Today.ToString("yyyy-MM-dd")" required />
+            @if (firstCt != null)
+            {
+                <div class="modal fade" id="reschedModal-@ds.DatSanID" tabindex="-1">
+                    <div class="modal-dialog">
+                        <form asp-action="RescheduleBooking" method="post" class="modal-content">
+                            <div class="modal-header"><h6 class="modal-title fw-bold">Đổi lịch đơn #@ds.DatSanID</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                            <div class="modal-body">
+                                <input type="hidden" name="datSanId" value="@ds.DatSanID" />
+                                <div class="mb-2"><label class="form-label small fw-semibold">Ngày mới</label><input type="date" name="newDate" class="form-control" value="@firstCt.BatDau.ToString("yyyy-MM-dd")" required /></div>
+                                <div class="row g-2">
+                                    <div class="col-6"><label class="form-label small fw-semibold">Giờ bắt đầu</label><input type="time" name="newStart" class="form-control" value="@firstCt.BatDau.ToString("HH:mm")" required /></div>
+                                    <div class="col-6"><label class="form-label small fw-semibold">Giờ kết thúc</label><input type="time" name="newEnd" class="form-control" value="@firstCt.KetThuc.ToString("HH:mm")" required /></div>
+                                </div>
                             </div>
-                            <div class="mb-2">
-                                <label class="form-label small fw-semibold">Khung giờ mới</label>
-                                <select name="newTimeSlotId" class="form-select">
-                                    @foreach (var s in Model.TimeSlots.Where(x => x.PitchTypeId == Model.TimeSlots.FirstOrDefault(ts => ts.Id == b.TimeSlotId)?.PitchTypeId))
-                                    {
-                                        <option value="@s.Id" selected="@(s.Id == b.TimeSlotId)">@s.SlotName (@s.TimeRange) — @s.Price.ToString("N0") đ</option>
-                                    }
-                                </select>
-                            </div>
-                        </div>
-                        <div class="modal-footer">
-                            <button type="submit" class="btn btn-warning fw-semibold">Xác nhận đổi lịch</button>
-                        </div>
-                    </form>
+                            <div class="modal-footer"><button type="submit" class="btn btn-warning fw-semibold">Lưu lịch mới</button></div>
+                        </form>
+                    </div>
                 </div>
-            </div>
+            }
 
-            <!-- Modal Đánh giá -->
-            <div class="modal fade" id="reviewModal-@b.Id" tabindex="-1">
-                <div class="modal-dialog">
-                    <form asp-action="ReviewPitch" method="post" class="modal-content">
-                        <div class="modal-header">
-                            <h6 class="modal-title fw-bold">Đánh giá @item.PitchName</h6>
-                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                        </div>
-                        <div class="modal-body">
-                            <input type="hidden" name="pitchId" value="@b.PitchId" />
-                            <input type="hidden" name="bookingId" value="@b.Id" />
-                            <div class="mb-3">
-                                <label class="form-label small fw-semibold">Chấm điểm</label>
-                                <select name="rating" class="form-select">
-                                    <option value="5">5 sao — Tuyệt vời</option>
-                                    <option value="4">4 sao — Hài lòng</option>
-                                    <option value="3">3 sao — Bình thường</option>
-                                    <option value="2">2 sao — Cần cải thiện</option>
-                                    <option value="1">1 sao — Không hài lòng</option>
-                                </select>
+            @foreach (var (ct, san, dg) in item.ChiTiets.Where(x => x.ChiTiet.TrangThai == TrangThaiDatSan.HoanThanh && x.DanhGia == null))
+            {
+                <div class="modal fade" id="revModal-@ct.ChiTietDatSanID" tabindex="-1">
+                    <div class="modal-dialog">
+                        <form asp-action="ReviewPitch" method="post" class="modal-content">
+                            <div class="modal-header"><h6 class="modal-title fw-bold">Đánh giá @san.TenSan (@ct.BatDau.ToString("dd/MM"))</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                            <div class="modal-body">
+                                <input type="hidden" name="chiTietDatSanId" value="@ct.ChiTietDatSanID" />
+                                <div class="mb-2">
+                                    <label class="form-label small fw-semibold">Số sao (1 - 5)</label>
+                                    <select name="soSao" class="form-select">
+                                        <option value="5">5 ★ - Tuyệt vời</option>
+                                        <option value="4">4 ★ - Rất tốt</option>
+                                        <option value="3">3 ★ - Bình thường</option>
+                                        <option value="2">2 ★ - Chưa tốt</option>
+                                        <option value="1">1 ★ - Rất tệ</option>
+                                    </select>
+                                </div>
+                                <div class="mb-2"><label class="form-label small fw-semibold">Bình luận</label><textarea name="binhLuan" class="form-control" rows="3" required></textarea></div>
                             </div>
-                            <div class="mb-2">
-                                <label class="form-label small fw-semibold">Nhận xét</label>
-                                <textarea name="comment" class="form-control" rows="3" placeholder="Cảm nhận của bạn về mặt sân, ánh sáng, thái độ phục vụ..." required></textarea>
-                            </div>
-                        </div>
-                        <div class="modal-footer">
-                            <button type="submit" class="btn btn-gp">Gửi đánh giá</button>
-                        </div>
-                    </form>
+                            <div class="modal-footer"><button type="submit" class="btn btn-gp">Gửi đánh giá</button></div>
+                        </form>
+                    </div>
                 </div>
-            </div>
+            }
         }
     </div>
 }

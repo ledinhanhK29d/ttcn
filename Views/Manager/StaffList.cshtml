@@ -1,66 +1,50 @@
-@model List<UserAccount>
+@model List<NguoiDung>
 @{
     ViewData["Title"] = "Quản lý nhân viên";
 }
 
 <div class="card-clean p-4">
     <div class="d-flex justify-content-between align-items-center mb-3">
-        <h5 class="fw-bold mb-0">Danh sách nhân viên vận hành sân</h5>
-        <button type="button" class="btn btn-gp btn-sm fw-semibold" data-bs-toggle="modal" data-bs-target="#addStaffModal">+ Thêm nhân viên</button>
+        <h5 class="fw-bold mb-0">Danh sách nhân viên (VaiTro: Staff)</h5>
+        <div>
+            <a asp-action="Shifts" class="btn btn-sm btn-outline-primary me-2">📆 Phân ca làm</a>
+            <button type="button" class="btn btn-gp btn-sm fw-semibold" data-bs-toggle="modal" data-bs-target="#addStaffModal">+ Thêm nhân viên</button>
+        </div>
     </div>
 
     <div class="table-responsive">
         <table class="table align-middle mb-0">
             <thead class="table-light">
-                <tr>
-                    <th>Tài khoản</th>
-                    <th>Họ tên</th>
-                    <th>Liên hệ</th>
-                    <th>Trạng thái</th>
-                    <th class="text-end">Thao tác</th>
-                </tr>
+                <tr><th>ID</th><th>Họ tên</th><th>Email</th><th>SĐT</th><th>Trạng thái</th><th class="text-end">Thao tác</th></tr>
             </thead>
             <tbody>
-                @foreach (var s in Model)
+                @foreach (var nv in Model)
                 {
                     <tr>
-                        <td><code>@s.Username</code></td>
-                        <td class="fw-semibold">@s.FullName</td>
-                        <td>
-                            <div>@s.Phone</div>
-                            <div class="small text-muted">@s.Email</div>
-                        </td>
-                        <td>
-                            @if (s.IsLocked)
-                            {
-                                <span class="badge badge-soft-danger">Đang khóa</span>
-                            }
-                            else
-                            {
-                                <span class="badge badge-soft-success">Đang làm việc</span>
-                            }
-                        </td>
+                        <td>#@nv.NguoiDungID</td>
+                        <td class="fw-bold">@nv.HoTen</td>
+                        <td><code>@nv.Email</code></td>
+                        <td>@(nv.SoDienThoai ?? "—")</td>
+                        <td><span class="badge @(nv.TrangThai ? "badge-soft-success" : "badge-soft-danger")">@(nv.TrangThai ? "Hoạt động" : "Đã khóa")</span></td>
                         <td class="text-end">
-                            <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#editStaff-@s.Id">Sửa</button>
+                            <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#editNv-@nv.NguoiDungID">Sửa</button>
                             <form asp-action="ToggleStaffLock" method="post" class="d-inline">
-                                <input type="hidden" name="id" value="@s.Id" />
-                                <button type="submit" class="btn btn-sm @(s.IsLocked ? "btn-outline-success" : "btn-outline-warning")">
-                                    @(s.IsLocked ? "Mở khóa" : "Khóa")
-                                </button>
+                                <input type="hidden" name="id" value="@nv.NguoiDungID" />
+                                <button type="submit" class="btn btn-sm @(nv.TrangThai ? "btn-outline-warning" : "btn-outline-success")">@(nv.TrangThai ? "Khóa" : "Mở khóa")</button>
                             </form>
                         </td>
                     </tr>
 
-                    <div class="modal fade" id="editStaff-@s.Id" tabindex="-1">
+                    <div class="modal fade" id="editNv-@nv.NguoiDungID" tabindex="-1">
                         <div class="modal-dialog">
                             <form asp-action="SaveStaff" method="post" class="modal-content">
-                                <div class="modal-header"><h6 class="modal-title fw-bold">Cập nhật nhân viên</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                                <div class="modal-header"><h6 class="modal-title fw-bold">Sửa nhân viên</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
                                 <div class="modal-body">
-                                    <input type="hidden" name="Id" value="@s.Id" />
-                                    <input type="hidden" name="Username" value="@s.Username" />
-                                    <div class="mb-2"><label class="form-label small fw-semibold">Họ tên</label><input name="FullName" class="form-control" value="@s.FullName" required /></div>
-                                    <div class="mb-2"><label class="form-label small fw-semibold">SĐT</label><input name="Phone" class="form-control" value="@s.Phone" required /></div>
-                                    <div class="mb-2"><label class="form-label small fw-semibold">Email</label><input name="Email" class="form-control" value="@s.Email" required /></div>
+                                    <input type="hidden" name="NguoiDungID" value="@nv.NguoiDungID" />
+                                    <input type="hidden" name="Email" value="@nv.Email" />
+                                    <div class="mb-2"><label class="form-label small fw-semibold">Họ tên</label><input name="HoTen" class="form-control" value="@nv.HoTen" required /></div>
+                                    <div class="mb-2"><label class="form-label small fw-semibold">SĐT</label><input name="SoDienThoai" class="form-control" value="@nv.SoDienThoai" /></div>
+                                    <div class="mb-2"><label class="form-label small fw-semibold">Mật khẩu mới (nếu đổi)</label><input name="password" type="password" class="form-control" /></div>
                                 </div>
                                 <div class="modal-footer"><button type="submit" class="btn btn-gp">Lưu</button></div>
                             </form>
@@ -77,11 +61,10 @@
         <form asp-action="SaveStaff" method="post" class="modal-content">
             <div class="modal-header"><h6 class="modal-title fw-bold">Thêm nhân viên mới</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
             <div class="modal-body">
-                <div class="mb-2"><label class="form-label small fw-semibold">Tên đăng nhập</label><input name="Username" class="form-control" required /></div>
-                <div class="mb-2"><label class="form-label small fw-semibold">Họ tên</label><input name="FullName" class="form-control" required /></div>
-                <div class="mb-2"><label class="form-label small fw-semibold">Số điện thoại</label><input name="Phone" class="form-control" required /></div>
+                <div class="mb-2"><label class="form-label small fw-semibold">Họ tên</label><input name="HoTen" class="form-control" required /></div>
                 <div class="mb-2"><label class="form-label small fw-semibold">Email</label><input name="Email" type="email" class="form-control" required /></div>
-                <div class="mb-2"><label class="form-label small fw-semibold">Mật khẩu mặc định</label><input name="Password" class="form-control" value="123" /></div>
+                <div class="mb-2"><label class="form-label small fw-semibold">SĐT</label><input name="SoDienThoai" class="form-control" /></div>
+                <div class="mb-2"><label class="form-label small fw-semibold">Mật khẩu</label><input name="password" class="form-control" value="123" required /></div>
             </div>
             <div class="modal-footer"><button type="submit" class="btn btn-gp">Tạo nhân viên</button></div>
         </form>
