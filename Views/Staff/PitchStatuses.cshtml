@@ -18,7 +18,7 @@
                         </div>
                         <span class="badge @SqlLabelExtensions.SanStatusBadge(s.TrangThai)">@SqlLabelExtensions.SanStatusLabel(s.TrangThai)</span>
                     </div>
-                    <p class="small text-muted mb-3">📍 @s.DiaChi • @s.MoTa</p>
+                    <p class="small text-muted mb-3"><svg class="ic" aria-hidden="true"><use href="#i-map-pin" /></svg> @s.DiaChi • @s.MoTa</p>
                 </div>
 
                 <form asp-action="UpdatePitchStatus" method="post" class="d-flex gap-2 border-top pt-3">

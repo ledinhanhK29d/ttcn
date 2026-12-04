@@ -3,20 +3,29 @@
 @{
     ViewData["Title"] = $"Chi tiết {Model.San.TenSan}";
     var s = Model.San;
+    string GetBannerClass(int loaiId) => loaiId switch
+    {
+        1 => "banner-5",
+        2 => "banner-7",
+        _ => "banner-11"
+    };
 }
 
 <div class="mb-3">
-    <a asp-action="Index" class="btn btn-sm btn-outline-secondary">← Quay lại danh sách sân</a>
+    <a asp-action="Index" class="btn btn-sm btn-outline-secondary">
+        <svg class="ic" aria-hidden="true"><use href="#i-arrow-left" /></svg>
+        <span>Quay lại danh sách sân</span>
+    </a>
 </div>
 
 <div class="row g-4">
     <div class="col-lg-8">
         <div class="card-clean overflow-hidden mb-4">
-            <div class="pitch-banner" style="height: 150px; background: linear-gradient(135deg, #059669, #0f172a);">
+            <div class="pitch-banner @GetBannerClass(s.LoaiSanID)" style="height: 156px;">
                 <div class="position-relative w-100 d-flex justify-content-between align-items-end" style="z-index: 2;">
                     <div>
-                        <span class="badge bg-light text-dark mb-1">@Model.LoaiSan.TenLoai (@Model.LoaiSan.SoNguoi người/đội)</span>
-                        <h3 class="fw-bold mb-0">@s.TenSan</h3>
+                        <span class="pitch-tag">@Model.LoaiSan.TenLoai • @Model.LoaiSan.SoNguoi người/đội</span>
+                        <h1 class="h3 fw-bold mb-0 text-white">@s.TenSan</h1>
                     </div>
                     <span class="badge @SqlLabelExtensions.SanStatusBadge(s.TrangThai) fs-6">@SqlLabelExtensions.SanStatusLabel(s.TrangThai)</span>
                 </div>
@@ -24,46 +33,56 @@
             <div class="p-4">
                 <div class="row g-3 mb-3">
                     <div class="col-sm-6">
-                        <div class="small text-muted">Địa chỉ</div>
-                        <div class="fw-semibold">📍 @s.DiaChi</div>
+                        <div class="small text-muted">Địa chỉ sân</div>
+                        <div class="fw-semibold d-flex align-items-center gap-1 mt-1">
+                            <svg class="ic text-success" aria-hidden="true"><use href="#i-map-pin" /></svg>
+                            <span>@s.DiaChi</span>
+                        </div>
                     </div>
                     <div class="col-sm-6">
                         <div class="small text-muted">Đánh giá trung bình</div>
-                        <div class="fw-semibold text-warning">★ @Model.DiemTrungBinh / 5 (@Model.DanhGias.Count đánh giá)</div>
+                        <div class="rating mt-1">
+                            <svg class="ic star" style="fill: currentColor;" aria-hidden="true"><use href="#i-star" /></svg>
+                            <span>@Model.DiemTrungBinh / 5</span>
+                            <span class="text-muted fw-normal">(@Model.DanhGias.Count đánh giá)</span>
+                        </div>
                     </div>
                 </div>
-                <p class="mb-0">@s.MoTa</p>
+                <p class="mb-0 text-muted">@(string.IsNullOrWhiteSpace(s.MoTa) ? "Mặt cỏ nhân tạo tiêu chuẩn, có hệ thống chiếu sáng phục vụ thi đấu buổi tối." : s.MoTa)</p>
             </div>
         </div>
 
         @if (Model.BaoTriSapToi.Any())
         {
             <div class="alert alert-warning mb-4">
-                <strong>🛠️ Lịch bảo trì đang/sắp diễn ra:</strong>
-                <ul class="mb-0 mt-1 small">
-                    @foreach (var bt in Model.BaoTriSapToi)
-                    {
-                        <li>@bt.BatDau.ToString("dd/MM/yyyy HH:mm") - @bt.KetThuc.ToString("dd/MM/yyyy HH:mm"): @bt.LyDo (@SqlLabelExtensions.BaoTriStatusLabel(bt.TrangThai))</li>
-                    }
-                </ul>
+                <svg class="ic" aria-hidden="true"><use href="#i-wrench" /></svg>
+                <div>
+                    <strong>Lịch bảo trì đang / sắp diễn ra:</strong>
+                    <ul class="mb-0 mt-1 small">
+                        @foreach (var bt in Model.BaoTriSapToi)
+                        {
+                            <li>@bt.BatDau.ToString("dd/MM/yyyy HH:mm") – @bt.KetThuc.ToString("dd/MM/yyyy HH:mm"): @bt.LyDo (@SqlLabelExtensions.BaoTriStatusLabel(bt.TrangThai))</li>
+                        }
+                    </ul>
+                </div>
             </div>
         }
 
         @if (Model.PitchRates.Count > 0)
         {
             <div class="card-clean p-4 mb-4">
-                <h5 class="fw-bold mb-3">Giá riêng của @s.TenSan</h5>
+                <h5 class="fw-bold mb-3">Giá áp dụng riêng cho @s.TenSan</h5>
                 <div class="table-responsive">
                     <table class="table table-sm align-middle mb-0">
-                        <thead class="table-light"><tr><th>Khung giờ</th><th>Áp dụng vào</th><th>Thời gian hiệu lực</th><th>Đơn giá / giờ</th></tr></thead>
+                        <thead><tr><th>Khung giờ</th><th>Áp dụng vào</th><th>Thời gian hiệu lực</th><th class="text-end">Đơn giá / giờ</th></tr></thead>
                         <tbody>
                             @foreach (var rate in Model.PitchRates)
                             {
                                 <tr>
-                                    <td>@rate.TimeRange</td>
+                                    <td class="fw-semibold">@rate.TimeRange</td>
                                     <td>@rate.WeekdayLabel</td>
                                     <td>@rate.EffectivePeriod</td>
-                                    <td class="fw-semibold text-success">@rate.HourlyPrice?.ToString("#,0.##") đ</td>
+                                    <td class="text-end fw-bold text-success">@rate.HourlyPrice?.ToString("#,0.##") đ</td>
                                 </tr>
                             }
                         </tbody>
@@ -71,11 +90,12 @@
                 </div>
             </div>
         }
+
         <div class="card-clean p-4 mb-4">
-            <h5 class="fw-bold mb-3">Giá mặc định cho những giờ chưa có giá riêng</h5>
+            <h5 class="fw-bold mb-3">Bảng giá khung giờ tiêu chuẩn</h5>
             <div class="table-responsive">
                 <table class="table table-bordered table-sm align-middle text-center mb-0">
-                    <thead class="table-light">
+                    <thead>
                         <tr>
                             <th class="text-start">Khung giờ</th>
                             @for (byte thu = 2; thu <= 8; thu++)
@@ -95,7 +115,7 @@
                                 @for (byte thu = 2; thu <= 8; thu++)
                                 {
                                     var bg = Model.BangGias.FirstOrDefault(b => b.KhungGioID == kg.KhungGioID && b.ThuTrongTuan == thu);
-                                    <td class="fw-semibold @(thu >= 7 ? "text-warning" : "text-success")">
+                                    <td class="fw-semibold text-nowrap @(thu >= 7 ? "price-weekend" : "text-success")">
                                         @(bg != null ? (bg.DonGiaGio / 1000m).ToString("N0") + "k" : "—")
                                     </td>
                                 }
@@ -106,7 +126,6 @@
             </div>
         </div>
 
-        <!-- Đánh giá (DanhGia) -->
         <div class="card-clean p-4">
             <h5 class="fw-bold mb-3">Đánh giá từ khách hàng (@Model.DanhGias.Count)</h5>
             @if (!Model.DanhGias.Any())
@@ -119,9 +138,14 @@
                 {
                     var dg = item.DanhGia;
                     <div class="border-bottom pb-3 mb-3">
-                        <div class="d-flex justify-content-between">
+                        <div class="d-flex justify-content-between align-items-center">
                             <strong>@item.TenKhachHang</strong>
-                            <span class="text-warning fw-semibold">@(new string('★', dg.SoSao))@(new string('☆', 5 - dg.SoSao))</span>
+                            <span class="d-inline-flex align-items-center gap-1" aria-label="@dg.SoSao trên 5 sao">
+                                @for (var star = 1; star <= 5; star++)
+                                {
+                                    <svg class="ic" style="width:0.95rem;height:0.95rem;color:@(star <= dg.SoSao ? "#f59e0b" : "#cbd5e1");fill:@(star <= dg.SoSao ? "currentColor" : "none");" aria-hidden="true"><use href="#i-star" /></svg>
+                                }
+                            </span>
                         </div>
                         <div class="small text-muted mb-1">Đá ngày @item.NgaySuDung.ToString("dd/MM/yyyy HH:mm") • Đánh giá lúc @dg.NgayDanhGia.ToString("dd/MM/yyyy")</div>
                         <div>@dg.BinhLuan</div>
@@ -139,33 +163,40 @@
 
     <div class="col-lg-4">
         <div class="card-clean p-4 mb-4">
-            <h5 class="fw-bold mb-3">Đặt sân & Lịch trống</h5>
+            <h5 class="fw-bold mb-3">Đặt sân &amp; Lịch trống</h5>
             @if (UserContext.CurrentRole == UserRole.Customer && s.TrangThai == TrangThaiSan.HoatDong)
             {
-                <a asp-controller="Customer" asp-action="BookPitch" asp-route-sanId="@s.SanID" class="btn btn-gp w-100 fw-semibold py-2 mb-2">
-                    ⚽ Đặt sân này ngay
+                <a asp-controller="Customer" asp-action="BookPitch" asp-route-sanId="@s.SanID" class="btn btn-gp w-100 mb-2">
+                    <svg class="ic" aria-hidden="true"><use href="#i-ball" /></svg>
+                    <span>Đặt sân này ngay</span>
                 </a>
-                <a asp-controller="Customer" asp-action="RecurringBookings" class="btn btn-outline-success w-100 mb-2">
-                    🔁 Đặt lịch định kỳ
+                <a asp-controller="Customer" asp-action="RecurringBookings" class="btn btn-outline-primary w-100 mb-2">
+                    <svg class="ic" aria-hidden="true"><use href="#i-repeat" /></svg>
+                    <span>Đặt lịch định kỳ</span>
                 </a>
             }
             else if (UserContext.CurrentRole == UserRole.Guest)
             {
-                <div class="alert alert-info small mb-2">
-                    Chế độ <strong>Khách vãng lai</strong>. Đăng ký hoặc đăng nhập để đặt sân.
+                <div class="alert alert-info small mb-3">
+                    <svg class="ic" aria-hidden="true"><use href="#i-user" /></svg>
+                    <div>Bạn đang xem ở chế độ <strong>Khách vãng lai</strong>. Đăng nhập hoặc đăng ký để đặt sân trực tuyến.</div>
                 </div>
-                <div class="d-flex gap-2 mb-2">
-                    <a asp-controller="Account" asp-action="Register" class="btn btn-outline-success flex-fill">Đăng ký</a>
-                    <a asp-controller="Account" asp-action="Login" class="btn btn-gp flex-fill">Đăng nhập</a>
+                <div class="d-grid gap-2 mb-2">
+                    <a asp-controller="Account" asp-action="Login" class="btn btn-gp">
+                        <svg class="ic" aria-hidden="true"><use href="#i-login" /></svg>
+                        <span>Đăng nhập để đặt sân</span>
+                    </a>
+                    <a asp-controller="Account" asp-action="Register" class="btn btn-outline-primary">Đăng ký tài khoản</a>
                 </div>
             }
-            <a asp-action="PricingAndSchedule" asp-route-loaiSanId="@s.LoaiSanID" class="btn btn-outline-primary w-100">
-                📅 Xem lịch sân trống theo giờ
+            <a asp-action="PricingAndSchedule" asp-route-loaiSanId="@s.LoaiSanID" class="btn btn-outline-secondary w-100">
+                <svg class="ic" aria-hidden="true"><use href="#i-calendar" /></svg>
+                <span>Xem lịch trống theo giờ</span>
             </a>
         </div>
 
         <div class="card-clean p-4">
-            <h6 class="fw-bold mb-3">Dịch vụ đi kèm (DichVu)</h6>
+            <h6 class="fw-bold mb-3">Dịch vụ đi kèm</h6>
             <ul class="list-group list-group-flush">
                 @foreach (var dv in Model.DichVus)
                 {

@@ -1,6 +1,6 @@
 @model List<ThuChi>
 @{
-    ViewData["Title"] = "Quản lý Phiếu Thu / Chi ngoài đặt sân (ThuChi)";
+    ViewData["Title"] = "Quản lý phiếu Thu / Chi";
     var users = ViewBag.Users as Dictionary<int, string> ?? new();
     decimal tongThu = Model.Where(t => t.LoaiPhieu == LoaiPhieuThuChi.Thu).Sum(t => t.SoTien);
     decimal tongChi = Model.Where(t => t.LoaiPhieu == LoaiPhieuThuChi.Chi).Sum(t => t.SoTien);

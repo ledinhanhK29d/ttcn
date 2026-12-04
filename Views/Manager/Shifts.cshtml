@@ -73,10 +73,10 @@
                                         <div class="border rounded-3 bg-white p-2 mb-2 shadow-sm">
                                             <div class="fw-bold text-dark small mb-1">@nv.HoTen</div>
                                             <div class="text-muted" style="font-size: 0.74rem; word-break: break-all;">
-                                                ✉️ @nv.Email
+                                                <svg class="ic" aria-hidden="true"><use href="#i-mail" /></svg> @nv.Email
                                             </div>
                                             <div class="text-muted mb-2" style="font-size: 0.74rem;">
-                                                📞 @(string.IsNullOrWhiteSpace(nv.SoDienThoai) ? "Chưa có SĐT" : nv.SoDienThoai)
+                                                <svg class="ic" aria-hidden="true"><use href="#i-phone" /></svg> @(string.IsNullOrWhiteSpace(nv.SoDienThoai) ? "Chưa có SĐT" : nv.SoDienThoai)
                                             </div>
 
                                             <form asp-action="ReplaceShiftStaff" method="post" class="d-grid gap-1 mb-1">

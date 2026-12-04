@@ -4,11 +4,11 @@
 }
 
 <div class="row g-3 mb-4">
-    <div class="col-md"><div class="stat-card"><div class="stat-label">NguoiDung</div><div class="stat-value">@Model.SoNguoiDung</div></div></div>
-    <div class="col-md"><div class="stat-card"><div class="stat-label">SanBong</div><div class="stat-value">@Model.SoSanBong</div></div></div>
-    <div class="col-md"><div class="stat-card"><div class="stat-label">DatSan</div><div class="stat-value">@Model.SoDatSan</div></div></div>
-    <div class="col-md"><div class="stat-card"><div class="stat-label">HoaDon</div><div class="stat-value">@Model.SoHoaDon</div></div></div>
-    <div class="col-md"><div class="stat-card"><div class="stat-label">NhatKy</div><div class="stat-value">@Model.SoNhatKy</div></div></div>
+    <div class="col-md"><div class="stat-card"><div class="stat-label">Người dùng</div><div class="stat-value">@Model.SoNguoiDung</div></div></div>
+    <div class="col-md"><div class="stat-card"><div class="stat-label">Sân bóng</div><div class="stat-value">@Model.SoSanBong</div></div></div>
+    <div class="col-md"><div class="stat-card"><div class="stat-label">Đơn đặt sân</div><div class="stat-value">@Model.SoDatSan</div></div></div>
+    <div class="col-md"><div class="stat-card"><div class="stat-label">Hóa đơn</div><div class="stat-value">@Model.SoHoaDon</div></div></div>
+    <div class="col-md"><div class="stat-card"><div class="stat-label">Nhật ký</div><div class="stat-value">@Model.SoNhatKy</div></div></div>
 </div>
 
 <div class="row g-4 mb-4">
@@ -18,7 +18,7 @@
             <p class="text-muted small mb-3">Xuất JSON từ 25 bảng trong <code>QuanLySanBong</code>. Tệp xuất bỏ mã băm mật khẩu.</p>
             <form asp-action="CreateBackup" method="post">
                 <div class="mb-3"><label class="form-label small fw-semibold">Ghi chú</label><input type="text" name="note" class="form-control" placeholder="VD: Trước khi bảo trì cuối tuần" /></div>
-                <button type="submit" class="btn btn-gp fw-semibold">💾 Tạo bản sao lưu</button>
+                <button type="submit" class="btn btn-gp fw-semibold"><svg class="ic" aria-hidden="true"><use href="#i-database" /></svg> Tạo bản sao lưu</button>
             </form>
         </div>
     </div>
@@ -29,7 +29,7 @@
             <p class="text-muted small mb-3">Phục hồi database dùng bản sao SQL Server đã kiểm tra.</p>
             <form asp-action="RestoreFromFile" method="post" enctype="multipart/form-data">
                 <div class="mb-3"><input type="file" name="backupFile" accept=".json" class="form-control" disabled /></div>
-                <button type="submit" class="btn btn-warning fw-semibold" disabled>♻️ Phục hồi từ file</button>
+                <button type="submit" class="btn btn-warning fw-semibold" disabled><svg class="ic" aria-hidden="true"><use href="#i-refresh" /></svg> Phục hồi từ file</button>
             </form>
         </div>
     </div>
@@ -52,10 +52,10 @@
                         <td><span class="badge badge-soft-info">@bk.SizeLabel</span></td>
                         <td class="small text-muted">@bk.Note</td>
                         <td class="text-end">
-                            <a asp-action="DownloadBackup" asp-route-id="@bk.Id" class="btn btn-sm btn-outline-primary">⬇ Tải JSON</a>
+                            <a asp-action="DownloadBackup" asp-route-id="@bk.Id" class="btn btn-sm btn-outline-primary">Tải JSON</a>
                             <form asp-action="RestoreBackup" method="post" class="d-inline" onsubmit="return confirm('Khôi phục về bản @bk.FileName?');">
                                 <input type="hidden" name="id" value="@bk.Id" />
-                                <button type="submit" class="btn btn-sm btn-outline-warning" disabled>♻️ Khôi phục</button>
+                                <button type="submit" class="btn btn-sm btn-outline-warning" disabled><svg class="ic" aria-hidden="true"><use href="#i-refresh" /></svg> Khôi phục</button>
                             </form>
                         </td>
                     </tr>

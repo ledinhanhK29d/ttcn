@@ -2,110 +2,152 @@
 @inject UserContextService UserContext
 @{
     ViewData["Title"] = "Danh sách & Tìm kiếm sân bóng";
-    string GetBannerColor(int loaiId) => loaiId switch
+    string GetBannerClass(int loaiId) => loaiId switch
     {
-        1 => "#059669",
-        2 => "#0284c7",
-        _ => "#7c3aed"
+        1 => "banner-5",
+        2 => "banner-7",
+        _ => "banner-11"
     };
+    var hasFilter = !string.IsNullOrEmpty(Model.Keyword) || Model.LoaiSanID.HasValue || !string.IsNullOrEmpty(Model.TrangThai) || Model.MaxPrice.HasValue;
 }
 
-<div class="card-clean p-4 mb-4" style="background: linear-gradient(120deg, #0f172a 0%, #064e3b 100%); color: white; border: none;">
+<section class="page-hero">
     <div class="row align-items-center g-3">
         <div class="col-lg-7">
-            <span class="badge bg-success mb-2">@Model.TenWebsite • Mở cửa @Model.GioMoCua - @Model.GioDongCua</span>
-            <h3 class="fw-bold mb-1">Tra cứu & Đặt sân bóng đá</h3>
-            <p class="mb-0 opacity-75">Xem thông tin sân, bảng giá theo khung giờ & thứ trong tuần, kiểm tra lịch trống theo thời gian thực.</p>
+            <div class="eyebrow">
+                <svg class="ic" aria-hidden="true"><use href="#i-clock" /></svg>
+                <span>Mở cửa @Model.GioMoCua – @Model.GioDongCua • Đặt sân trực tuyến</span>
+            </div>
+            <h1 class="hero-title">Tra cứu &amp; Đặt sân <span class="hl">bóng đá</span></h1>
+            <p class="hero-desc">Xem thông tin sân cỏ nhân tạo, bảng giá minh bạch theo khung giờ &amp; thứ trong tuần, kiểm tra lịch trống theo thời gian thực.</p>
         </div>
         <div class="col-lg-5 text-lg-end">
-            <a asp-action="PricingAndSchedule" class="btn btn-light fw-semibold me-2">📅 Bảng giá & Lịch trống</a>
-            @if (UserContext.CurrentRole == UserRole.Customer)
-            {
-                <a asp-controller="Customer" asp-action="BookPitch" class="btn btn-warning fw-semibold">⚡ Đặt sân ngay</a>
-            }
+            <div class="d-inline-flex flex-wrap gap-2">
+                <a asp-action="PricingAndSchedule" class="btn btn-light">
+                    <svg class="ic" aria-hidden="true"><use href="#i-calendar" /></svg>
+                    <span>Bảng giá &amp; Lịch trống</span>
+                </a>
+                @if (UserContext.CurrentRole == UserRole.Customer)
+                {
+                    <a asp-controller="Customer" asp-action="BookPitch" class="btn btn-warning">
+                        <svg class="ic" aria-hidden="true"><use href="#i-zap" /></svg>
+                        <span>Đặt sân ngay</span>
+                    </a>
+                }
+            </div>
         </div>
     </div>
 
-    <form method="get" asp-action="Index" class="row g-2 mt-3 bg-white text-dark p-3 rounded-3 shadow-sm">
-        <div class="col-md-4">
-            <label class="form-label small fw-semibold text-muted mb-1">Từ khóa (tên sân, địa chỉ, mô tả)</label>
-            <input type="text" name="keyword" value="@Model.Keyword" class="form-control" placeholder="VD: Sân A1, Nghệ An, có đèn..." />
-        </div>
-        <div class="col-md-3">
-            <label class="form-label small fw-semibold text-muted mb-1">Loại sân (LoaiSan)</label>
-            <select name="loaiSanId" class="form-select">
-                <option value="">-- Tất cả loại sân --</option>
-                @foreach (var t in Model.LoaiSans)
-                {
-                    <option value="@t.LoaiSanID" selected="@(Model.LoaiSanID == t.LoaiSanID)">@t.TenLoai (@t.SoNguoi người/đội)</option>
-                }
-            </select>
-        </div>
-        <div class="col-md-2">
-            <label class="form-label small fw-semibold text-muted mb-1">Trạng thái</label>
-            <select name="trangThai" class="form-select">
-                <option value="">-- Tất cả --</option>
-                @foreach (var s in TrangThaiSan.All)
-                {
-                    <option value="@s" selected="@(Model.TrangThai == s)">@SqlLabelExtensions.SanStatusLabel(s)</option>
-                }
-            </select>
-        </div>
-        <div class="col-md-2">
-            <label class="form-label small fw-semibold text-muted mb-1">Giá từ (tối đa/giờ)</label>
-            <input type="number" name="maxPrice" value="@Model.MaxPrice" step="50000" class="form-control" placeholder="VD: 300000" />
-        </div>
-        <div class="col-md-1 d-flex align-items-end">
-            <button type="submit" class="btn btn-gp w-100 fw-semibold">Tìm</button>
-        </div>
-    </form>
-</div>
-
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h5 class="fw-bold mb-0">Danh sách sân bóng (@Model.Sans.Count sân)</h5>
-    @if (!string.IsNullOrEmpty(Model.Keyword) || Model.LoaiSanID.HasValue || !string.IsNullOrEmpty(Model.TrangThai) || Model.MaxPrice.HasValue)
-    {
-        <a asp-action="Index" class="btn btn-sm btn-outline-secondary">Xóa bộ lọc</a>
-    }
-</div>
-
-<div class="row g-4">
-    @foreach (var item in Model.Sans)
-    {
-        var s = item.San;
-        <div class="col-md-6 col-xl-4">
-            <div class="card-clean h-100 d-flex flex-column">
-                <div class="pitch-banner" style="background: linear-gradient(135deg, @GetBannerColor(s.LoaiSanID), #0f172a);">
-                    <div class="w-100 d-flex justify-content-between align-items-end position-relative" style="z-index: 2;">
-                        <div>
-                            <span class="badge bg-dark bg-opacity-50 mb-1">SanID #@s.SanID • @item.TenLoai</span>
-                            <h5 class="fw-bold mb-0">@s.TenSan</h5>
-                        </div>
-                        <span class="badge @SqlLabelExtensions.SanStatusBadge(s.TrangThai)">@SqlLabelExtensions.SanStatusLabel(s.TrangThai)</span>
-                    </div>
-                </div>
-                <div class="p-3 flex-grow-1 d-flex flex-column">
-                    <div class="d-flex justify-content-between align-items-center mb-2">
-                        <span class="small text-muted">📍 @s.DiaChi</span>
-                        <span class="small fw-semibold text-warning">★ @item.DiemTrungBinh <span class="text-muted">(@item.SoDanhGia)</span></span>
-                    </div>
-                    <p class="text-muted small mb-3">@(s.MoTa ?? "Sân tiêu chuẩn")</p>
-
-                    <div class="mt-auto pt-3 border-top d-flex justify-content-between align-items-center">
-                        <div>
-                            <div class="small text-muted">Đơn giá giờ</div>
-                            <div class="fw-bold text-success">@item.GiaThapNhat.ToString("N0") - @item.GiaCaoNhat.ToString("N0") đ</div>
-                        </div>
-                        <div class="d-flex gap-2">
-                            <a asp-action="PitchDetails" asp-route-id="@s.SanID" class="btn btn-sm btn-outline-primary">Chi tiết</a>
-                            @if (UserContext.CurrentRole == UserRole.Customer && s.TrangThai == TrangThaiSan.HoatDong)
-                            {
-                                <a asp-controller="Customer" asp-action="BookPitch" asp-route-sanId="@s.SanID" class="btn btn-sm btn-gp">Đặt sân</a>
-                            }
-                        </div>
-                    </div>
-                </div>
+    <form method="get" asp-action="Index" class="search-panel">
+        <div class="search-grid">
+            <div>
+                <label for="fKeyword" class="form-label">Từ khóa tìm kiếm</label>
+                <input id="fKeyword" type="text" name="keyword" value="@Model.Keyword" class="form-control" placeholder="Tên sân, khu vực, có đèn..." />
+            </div>
+            <div>
+                <label for="fLoaiSan" class="form-label">Loại sân</label>
+                <select id="fLoaiSan" name="loaiSanId" class="form-select">
+                    <option value="">Tất cả loại sân</option>
+                    @foreach (var t in Model.LoaiSans)
+                    {
+                        <option value="@t.LoaiSanID" selected="@(Model.LoaiSanID == t.LoaiSanID)">@t.TenLoai (@t.SoNguoi người)</option>
+                    }
+                </select>
+            </div>
+            <div>
+                <label for="fTrangThai" class="form-label">Trạng thái</label>
+                <select id="fTrangThai" name="trangThai" class="form-select">
+                    <option value="">Tất cả</option>
+                    @foreach (var s in TrangThaiSan.All)
+                    {
+                        <option value="@s" selected="@(Model.TrangThai == s)">@SqlLabelExtensions.SanStatusLabel(s)</option>
+                    }
+                </select>
+            </div>
+            <div>
+                <label for="fMaxPrice" class="form-label">Giá tối đa / giờ (đ)</label>
+                <input id="fMaxPrice" type="number" name="maxPrice" value="@Model.MaxPrice" step="50000" min="0" class="form-control" placeholder="300.000" />
+            </div>
+            <div class="search-submit">
+                <button type="submit" class="btn btn-gp w-100 px-4">
+                    <svg class="ic" aria-hidden="true"><use href="#i-search" /></svg>
+                    <span>Tìm sân</span>
+                </button>
             </div>
         </div>
+    </form>
+</section>
+
+<div class="section-head">
+    <h2 class="section-title">
+        Danh sách sân bóng
+        <span class="count-chip">@Model.Sans.Count sân</span>
+    </h2>
+    @if (hasFilter)
+    {
+        <a asp-action="Index" class="btn btn-sm btn-outline-secondary">
+            <svg class="ic" aria-hidden="true"><use href="#i-x" /></svg>
+            <span>Xóa bộ lọc</span>
+        </a>
     }
 </div>
+
+@if (!Model.Sans.Any())
+{
+    <div class="card-clean empty-state">
+        <svg class="ic" aria-hidden="true"><use href="#i-search" /></svg>
+        <h5 class="fw-bold text-dark mb-1">Không tìm thấy sân phù hợp</h5>
+        <p class="small mb-3">Hãy thử nới lỏng điều kiện lọc hoặc xóa từ khóa để xem toàn bộ sân bóng.</p>
+        <a asp-action="Index" class="btn btn-sm btn-gp">Xem tất cả sân</a>
+    </div>
+}
+else
+{
+    <div class="row g-4">
+        @foreach (var item in Model.Sans)
+        {
+            var s = item.San;
+            <div class="col-md-6 col-xl-4">
+                <article class="card-clean pitch-card h-100 d-flex flex-column">
+                    <div class="pitch-banner @GetBannerClass(s.LoaiSanID)">
+                        <div class="w-100 d-flex justify-content-between align-items-end position-relative" style="z-index: 2;">
+                            <div>
+                                <span class="pitch-tag">@item.TenLoai</span>
+                                <h3 class="h5 mb-0 text-white fw-bold">@s.TenSan</h3>
+                            </div>
+                            <span class="badge @SqlLabelExtensions.SanStatusBadge(s.TrangThai)">@SqlLabelExtensions.SanStatusLabel(s.TrangThai)</span>
+                        </div>
+                    </div>
+                    <div class="p-3 p-lg-4 flex-grow-1 d-flex flex-column">
+                        <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+                            <span class="meta-row text-truncate">
+                                <svg class="ic" aria-hidden="true"><use href="#i-map-pin" /></svg>
+                                <span class="text-truncate">@s.DiaChi</span>
+                            </span>
+                            <span class="rating flex-shrink-0" aria-label="Đánh giá @item.DiemTrungBinh trên 5 từ @item.SoDanhGia lượt">
+                                <svg class="ic star" style="fill: currentColor;" aria-hidden="true"><use href="#i-star" /></svg>
+                                <span>@item.DiemTrungBinh</span>
+                                <span class="text-muted fw-normal">(@item.SoDanhGia)</span>
+                            </span>
+                        </div>
+                        <p class="text-muted small mb-3">@(string.IsNullOrWhiteSpace(s.MoTa) ? "Mặt cỏ nhân tạo tiêu chuẩn, hệ thống chiếu sáng đồng bộ." : s.MoTa)</p>
+
+                        <div class="mt-auto pt-3 border-top d-flex justify-content-between align-items-center gap-2">
+                            <div>
+                                <div class="price-label">Đơn giá / giờ</div>
+                                <div class="price-value">@item.GiaThapNhat.ToString("N0") – @item.GiaCaoNhat.ToString("N0") <small>đ</small></div>
+                            </div>
+                            <div class="d-flex gap-2">
+                                <a asp-action="PitchDetails" asp-route-id="@s.SanID" class="btn btn-sm btn-outline-primary">Chi tiết</a>
+                                @if (UserContext.CurrentRole == UserRole.Customer && s.TrangThai == TrangThaiSan.HoatDong)
+                                {
+                                    <a asp-controller="Customer" asp-action="BookPitch" asp-route-sanId="@s.SanID" class="btn btn-sm btn-gp">Đặt sân</a>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </article>
+            </div>
+        }
+    </div>
+}

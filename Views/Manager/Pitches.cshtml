@@ -1,6 +1,6 @@
 @model List<SanBong>
 @{
-    ViewData["Title"] = "Quản lý sân bóng (SanBong)";
+    ViewData["Title"] = "Quản lý sân bóng";
     var loais = ViewBag.LoaiSans as List<LoaiSan> ?? new();
     var maintenance = ViewBag.BaoTris as List<BaoTri> ?? new();
     ViewBag.SanBongs = Model;
